@@ -45,6 +45,16 @@ public final class ControlStateTest {
         check(manual.shouldResume(true,true) && !manual.shouldResume(true,false),"Boot startup must honor its flag for manual sessions");
         check(manual.shouldResume(false,false),"APK replacement must resume manual sessions independently of the boot flag");
         check(!manual.stopped().shouldResume(false,true),"Stopped/restored sessions must remain stopped on reopen or update");
+        ControlState stoppedAuto=legacy.stopped();
+        check(!stoppedAuto.managed && !stoppedAuto.automatic && stoppedAuto.resumeAutomatic,"Stop must remember Auto without leaving automation enabled");
+        check(stoppedAuto.stopped().resumeAutomatic,"Repeated Stop must not overwrite remembered Auto with disabled state");
+        check(stoppedAuto.resumed().managed && stoppedAuto.resumed().automatic,"Explicit resume restores the remembered Auto policy");
+        ControlState manualChoice=new ControlState(true,false,true,false);
+        ControlState stoppedManual=manualChoice.stopped().stopped();
+        check(!stoppedManual.resumeAutomatic && stoppedManual.manualDocked && !stoppedManual.lastDocked,"Stop preserves a pending manual Dock choice independently of the last applied Handheld mode");
+        check(stoppedManual.resumed().managed && !stoppedManual.resumed().automatic && stoppedManual.resumed().manualDocked,"Explicit manual resume retains its exact saved manual target");
+        check(new ControlState(false,false,false,false).resumeAutomatic,"Old stopped installations without a remembered policy fall back to Auto");
+        check(!stoppedAuto.shouldResume(true,true) && !stoppedAuto.shouldResume(false,true),"Remembered Auto must not cause boot/update/open startup while explicitly stopped");
 
         ControlState.Revisions revisions=new ControlState.Revisions();
         final ControlState[] state={legacy};

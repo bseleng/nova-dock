@@ -16,11 +16,18 @@ final class Store {
     static ControlState state(Context c) {
         SharedPreferences p=prefs(c);
         return new ControlState(p.contains("managed")?p.getBoolean("managed",false):null,p.getBoolean("enabled",false),
-            p.contains("manual_docked")?p.getBoolean("manual_docked",false):null,p.getBoolean("last_docked",false));
+            p.contains("manual_docked")?p.getBoolean("manual_docked",false):null,p.getBoolean("last_docked",false),
+            p.contains("resume_automatic")?p.getBoolean("resume_automatic",true):null);
     }
     private static void save(Context c,ControlState state) {
-        if (!prefs(c).edit().putBoolean("managed",state.managed).putBoolean("enabled",state.automatic)
-            .putBoolean("manual_docked",state.manualDocked).putBoolean("last_docked",state.lastDocked).commit())
+        save(c,state,false,false);
+    }
+    private static void save(Context c,ControlState state,boolean resetViewOnly,boolean newStop) {
+        SharedPreferences.Editor edit=prefs(c).edit().putBoolean("managed",state.managed).putBoolean("enabled",state.automatic)
+            .putBoolean("manual_docked",state.manualDocked).putBoolean("last_docked",state.lastDocked).putBoolean("resume_automatic",state.resumeAutomatic);
+        if (resetViewOnly) edit.putBoolean("view_only_acknowledged",false);
+        if (newStop) edit.putLong("stop_generation",stopGeneration(c)+1);
+        if (!edit.commit())
             throw new Failure("control_save_failed");
     }
     static synchronized void automatic(Context c,boolean enabled) { save(c,state(c).automatic(enabled)); }
@@ -30,7 +37,18 @@ final class Store {
         ControlState state=state(c);
         if (!state.automatic) save(c,state.freezeManual(settled));
     }
-    static synchronized void stop(Context c) { save(c,state(c).stopped()); }
+    static synchronized void stop(Context c) {
+        ControlState before=state(c); save(c,before.stopped(),before.managed,before.managed);
+    }
+    static synchronized void resume(Context c) { save(c,state(c).resumed(),true,false); }
+    static long stopGeneration(Context c) { return prefs(c).getLong("stop_generation",0L); }
+    static boolean viewOnlyAcknowledged(Context c) { return prefs(c).getBoolean("view_only_acknowledged",false); }
+    static synchronized boolean acknowledgeViewOnly(Context c,long expectedGeneration) {
+        if (managed(c) || stopGeneration(c)!=expectedGeneration) return false;
+        if (!prefs(c).edit().putBoolean("view_only_acknowledged",true).commit()) throw new Failure("control_save_failed");
+        return true;
+    }
+    static boolean acknowledgeViewOnly(Context c) { return acknowledgeViewOnly(c,stopGeneration(c)); }
     static boolean startOnBoot(Context c) { return prefs(c).getBoolean("start_on_boot",true); }
     static void startOnBoot(Context c,boolean enabled) { prefs(c).edit().putBoolean("start_on_boot",enabled).commit(); }
     static synchronized LogBuffer history(Context c) {

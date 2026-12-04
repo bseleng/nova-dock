@@ -23,9 +23,9 @@ final class HistoryDialog {
     private final TextView summary;
     private final Runnable changed=this::reload;
     private String shown;
+    private boolean clearVisible;
     HistoryDialog(Activity activity,View returnFocus) {
         this.activity=activity; panel=new NativeDialog(activity,R.string.history_title,returnFocus,true);
-        panel.setLeftHoldAction(R.string.action_clear,R.id.action_clear_log,this::clear);
         LinearLayout metadata=new LinearLayout(activity); metadata.setGravity(Gravity.CENTER_VERTICAL);
         metadata.setPadding(0,dp(4),0,dp(8));
         TextView subtitle=NativeDialog.text(activity,activity.getString(R.string.history_newest_first),10,NativeDialog.MUTED);
@@ -44,13 +44,19 @@ final class HistoryDialog {
         panel.dismissed=()->DockService.unobserve(changed); DockService.observe(changed); reload(); panel.show(true,null);
     }
     private void reload() {
-        LogBuffer buffer=Store.history(activity);
+        boolean editable=UiPolicy.editable(activity);
+        if (editable!=clearVisible) {
+            clearVisible=editable;
+            if (editable) panel.setLeftHoldAction(R.string.action_clear,R.id.action_clear_log,this::clear); else panel.clearLeftAction();
+        }
+        LogBuffer buffer=editable?Store.history(activity):new LogBuffer(Store.prefs(activity).getString("history",""));
         if (!buffer.data().equals(shown)) {
             shown=buffer.data(); adapter.items.clear(); for (String line:buffer.records()) adapter.items.add(LogText.item(activity,line)); adapter.notifyDataSetChanged();
         }
         summary.setText(activity.getString(R.string.history_summary,AppText.entries(activity,buffer.count()),AppText.bytes(activity,buffer.bytes()),AppText.bytes(activity,LogBuffer.MAX_BYTES)));
     }
     private void clear() {
+        if (!UiPolicy.editable(activity)) { reload(); return; }
         Store.clearHistory(activity); reload();
     }
     void dismiss() { panel.dialog.dismiss(); }

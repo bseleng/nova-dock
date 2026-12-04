@@ -17,10 +17,10 @@ final class SettingsDialog {
     private final TextView error;
     private final long[] pending=new long[GlobalChanges.Key.values().length];
     private boolean refreshing;
+    private boolean restoreVisible;
     private AlertDialog child;
     SettingsDialog(MainActivity owner,View returnFocus) {
         this.owner=owner; panel=new NativeDialog(owner,R.string.dialog_settings_title,returnFocus,true);
-        panel.setLeftHoldAction(R.string.action_restore,R.id.action_restore_settings,this::restore);
         panel.dismissed=()->{ if (child!=null) child.dismiss(); };
         ScrollView scroll=new ScrollView(owner); LinearLayout body=NativeDialog.column(owner); scroll.addView(body);
         automatic=toggle(R.string.label_auto_switch,R.id.toggle_automatic); body.addView(automatic,row(0));
@@ -28,26 +28,33 @@ final class SettingsDialog {
         screen=toggle(R.string.label_screen_off,R.id.toggle_screen_off); screen.setContentDescription(owner.getString(R.string.a11y_screen_off)); body.addView(screen,row(6));
         refresh=toggle(R.string.label_show_refresh_rate,R.id.toggle_show_refresh); body.addView(refresh,row(6));
         automatic.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) owner.setAutomatic(checked); });
-        boot.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) { Store.startOnBoot(owner,checked); Store.event(owner,"boot_changed",checked?"1":"0"); } });
+        boot.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) { if (UiPolicy.editable(owner)) { Store.startOnBoot(owner,checked); Store.event(owner,"boot_changed",checked?"1":"0"); } else refresh(); } });
         screen.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) change(GlobalChanges.Key.SCREEN_OFF,checked); });
         refresh.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) change(GlobalChanges.Key.SHOW_REFRESH,checked); });
         language=NativeDialog.button(owner,R.string.label_language,R.id.language,this::language); NativeDialog.compactButton(language); body.addView(language,row(8));
         error=NativeDialog.text(owner,"",12,0xfff4aaa9); error.setPadding(dp(12),0,dp(12),0); body.addView(error,row(8));
-        retry=NativeDialog.button(owner,R.string.action_retry,0,()->DockService.refresh(owner)); NativeDialog.compactButton(retry); body.addView(retry,row(6));
+        retry=NativeDialog.button(owner,R.string.action_refresh,R.id.action_refresh_settings,this::refreshDevice); NativeDialog.compactButton(retry); body.addView(retry,row(6));
         LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1); scrollParams.topMargin=dp(8);
         panel.root.addView(scroll,scrollParams);
-        refresh(); panel.show(true,automatic); DockService.refresh(owner);
+        refresh(); panel.show(true,UiPolicy.editable(owner)?automatic:language); refreshDevice();
     }
+    private void refreshDevice() { if (Store.managed(owner)) DockService.refresh(owner); else DockService.refreshReadOnly(owner,true); }
     private Switch toggle(int title,int id) {
         Switch control=new Switch(owner); control.setId(id); control.setText(title); control.setTextColor(NativeDialog.TEXT); control.setTextSize(14);
         GamepadControls.style(control,0,NativeDialog.ACCENT,14); control.setMinHeight(dp(44)); control.setMinimumHeight(dp(44)); control.setPadding(dp(10),dp(6),dp(10),dp(6)); return control;
     }
     private void change(GlobalChanges.Key key,boolean value) {
+        if (!UiPolicy.editable(owner)) { refresh(); return; }
         try { pending[key.ordinal()]=DockService.global(owner,key,value,null).revision; refresh(); }
         catch (Exception e) { Toast.makeText(owner,AppText.error(owner,e),Toast.LENGTH_LONG).show(); refresh(); }
     }
     void refresh() {
         if (automatic==null) return;
+        boolean editable=UiPolicy.editable(owner);
+        if (editable!=restoreVisible) {
+            restoreVisible=editable;
+            if (editable) panel.setLeftHoldAction(R.string.action_restore,R.id.action_restore_settings,this::restore); else panel.clearLeftAction();
+        }
         for (GlobalChanges.Key key:GlobalChanges.Key.values()) {
             long revision=pending[key.ordinal()];
             if (revision!=0 && DockService.globalAcknowledged(key,revision)) {
@@ -58,11 +65,11 @@ final class SettingsDialog {
         boolean ready=state!=null && state.supported && state.permitted && state.globals!=null && state.globalError==null;
         refreshing=true;
         automatic.setChecked(Store.enabled(owner)); boot.setChecked(Store.startOnBoot(owner));
-        automatic.setEnabled(state!=null && state.supported && state.permitted);
-        GlobalChanges.Request screenTarget=DockService.globalTarget(GlobalChanges.Key.SCREEN_OFF),refreshTarget=DockService.globalTarget(GlobalChanges.Key.SHOW_REFRESH);
+        automatic.setEnabled(editable && state!=null && state.supported && state.permitted); boot.setEnabled(editable);
+        GlobalChanges.Request screenTarget=editable?DockService.globalTarget(GlobalChanges.Key.SCREEN_OFF):null,refreshTarget=editable?DockService.globalTarget(GlobalChanges.Key.SHOW_REFRESH):null;
         screen.setChecked(screenTarget!=null?screenTarget.value:state==null || state.globals==null || state.globals.screenOff);
         refresh.setChecked(refreshTarget!=null?refreshTarget.value:state!=null && state.globals!=null && state.globals.showRefresh);
-        screen.setEnabled(ready); refresh.setEnabled(ready);
+        screen.setEnabled(editable && ready); refresh.setEnabled(editable && ready);
         refreshing=false;
         String selected=AppText.language(owner);
         language.setText(owner.getString(R.string.label_language)+" · "+owner.getString("ru".equals(selected)?R.string.language_russian:"en".equals(selected)?R.string.language_english:R.string.language_system));
@@ -83,6 +90,7 @@ final class SettingsDialog {
         chooser.dismissed=()->{ if (child==chooser.dialog) child=null; }; child=chooser.show(true,current);
     }
     private void restore() {
+        if (!UiPolicy.editable(owner)) { refresh(); return; }
         DockService.restore(owner); panel.dialog.dismiss();
     }
     void dismiss() { if (child!=null) child.dismiss(); panel.dialog.dismiss(); }

@@ -69,21 +69,32 @@ final class Retroid {
         return apply(docked,()->requireConnection);
     }
     boolean apply(boolean docked,BooleanSupplier requireConnection) throws InterruptedException {
+        return apply(docked,requireConnection,()->true);
+    }
+    boolean apply(boolean docked,BooleanSupplier requireConnection,BooleanSupplier active) throws InterruptedException {
+        if (!active.getAsBoolean()) return false;
         if (!supported() || !permitted()) throw new Failure("unsupported_device");
         saveOriginal();
         Profile profile=Profiles.get(context,docked);
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(docked).equals(Detector.sample(context).connected)) return false;
+        if (!active.getAsBoolean()) return false;
         if (!docked && !controllerMatches(profile)) controller(profile.layout);
+        if (!active.getAsBoolean()) return false;
         rate(profile);
+        if (!active.getAsBoolean()) return false;
         if (docked) fan(profile);
         // Settle this explicit application; subsequent system-tile edits remain temporary overrides.
+        if (!active.getAsBoolean()) return false;
         bypass(profile);
+        if (!active.getAsBoolean()) return false;
         put("performance_mode", Integer.toString(profile.performance));
         Thread.sleep(700);
+        if (!active.getAsBoolean()) return false;
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(docked).equals(Detector.sample(context).connected)) return false;
         fan(profile);
+        if (!active.getAsBoolean()) return false;
         if (docked && !controllerMatches(profile)) controller(profile.layout);
-        return true;
+        return active.getAsBoolean();
     }
     private void rate(Profile profile) {
         float rate = profile.rate==120 ? highRate() : 60f;

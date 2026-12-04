@@ -95,6 +95,10 @@ final class AppText {
             case "profile_save_failed": case "Не удалось сохранить профиль": return "profile_save_failed";
             case "original_save_failed": case "Не удалось сохранить исходные настройки": return "original_save_failed";
             case "control_save_failed": case "Не удалось сохранить режим управления": return "control_save_failed";
+            case "management_stopped": return "management_stopped";
+            case "control_busy": return "control_busy";
+            case "control_not_ready": return "control_not_ready";
+            case "start_failed": return "start_failed";
             case "fan_incompatible": case "Режим вентилятора несовместим с производительностью":
             case "Вентилятор недоступен при текущей производительности": return "fan_incompatible";
             case "unknown_setting": case "Неизвестная настройка": return "unknown_setting";
@@ -122,6 +126,10 @@ final class AppText {
             case "profile_save_failed":return R.string.error_profile_save_failed;
             case "original_save_failed":return R.string.error_original_save_failed;
             case "control_save_failed":return R.string.error_control_save_failed;
+            case "management_stopped":return R.string.error_management_stopped;
+            case "control_busy":return R.string.error_control_busy;
+            case "control_not_ready":return R.string.error_control_not_ready;
+            case "start_failed":return R.string.error_start_failed;
             case "fan_incompatible":return R.string.error_fan_incompatible;
             case "unknown_setting":return R.string.error_unknown_setting;
             case "global_read_failed":return R.string.error_global_read_failed;

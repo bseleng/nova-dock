@@ -2,11 +2,8 @@ package local.nova.dock;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -23,6 +20,7 @@ final class ProfileCard extends FrameLayout {
     private final TextView state;
     private final Tile[] tiles=new Tile[5];
     private final LinearLayout[] rows=new LinearLayout[3];
+    private boolean readOnly;
 
     ProfileCard(Context context,boolean docked,IntConsumer change,View outputControl) {
         super(context);
@@ -72,12 +70,17 @@ final class ProfileCard extends FrameLayout {
         }
     }
 
+    void setReadOnly(boolean readOnly) {
+        this.readOnly=readOnly;
+        for (Tile tile:tiles) { tile.setActivated(readOnly); tile.setClickable(!readOnly); tile.setFocusable(true); }
+    }
+
     void update(Profile profile,boolean active,RuntimeSettings live) {
         state.setVisibility(active?VISIBLE:GONE);
         for (int id=0;id<tiles.length;id++) {
             int value=active?live.value(profile,id):profile.intValue(id);
             boolean on=id==Profile.CONTROLLER?value!=2:id==Profile.RATE || id==Profile.FAN?value!=0:id!=Profile.BYPASS || value==1;
-            tiles[id].value(active?RuntimeText.value(getContext(),live,profile,id):ProfileText.value(getContext(),profile,id),on,active?RuntimeText.hint(getContext(),live,profile,id):"");
+            tiles[id].value(active?RuntimeText.value(getContext(),live,profile,id):ProfileText.value(getContext(),profile,id),on,active?RuntimeText.hint(getContext(),live,profile,id):"",!active);
         }
     }
 
@@ -90,10 +93,7 @@ final class ProfileCard extends FrameLayout {
             super(c); label=ProfileText.setting(c,setting);
             setMinimumHeight(dp(94));
             setOrientation(VERTICAL); setGravity(Gravity.CENTER); setPadding(dp(12),dp(10),dp(12),dp(10));
-            GradientDrawable background=shape(0xf228383b,15);
-            GradientDrawable focused=shape(0xff35494d,15); focused.setStroke(dp(2),accent);
-            StateListDrawable states=new StateListDrawable(); states.addState(new int[]{android.R.attr.state_focused},focused); states.addState(new int[]{},background);
-            setBackground(new RippleDrawable(ColorStateList.valueOf(0x3374e3cc),states,shape(Color.WHITE,15)));
+            GamepadControls.style(this,0xf228383b,accent,15);
             icon=new ImageView(c); icon.setImageResource(resource); addView(icon,new LinearLayout.LayoutParams(dp(23),dp(23)));
             value=text("",14,0xffedf6f3); value.setGravity(Gravity.CENTER); value.setTypeface(null,Typeface.BOLD);
             LinearLayout.LayoutParams valueLayout=new LinearLayout.LayoutParams(-1,-2); valueLayout.topMargin=dp(8); addView(value,valueLayout);
@@ -101,20 +101,22 @@ final class ProfileCard extends FrameLayout {
             addView(hint,new LinearLayout.LayoutParams(-1,-2));
             for (int i=0;i<getChildCount();i++) getChildAt(i).setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-            setOnClickListener(v->action.run()); setFocusable(true);
+            setOnClickListener(v->{ if (!readOnly && UiPolicy.editable(getContext())) action.run(); }); setFocusable(true);
             GamepadControls.focusOnTouch(this);
             setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host,info);
-                    info.setClassName(Button.class.getName());
+                    info.setClassName(readOnly?TextView.class.getName():Button.class.getName());
+                    if (readOnly) { info.setEnabled(false); info.setClickable(false); info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK); }
                 }
             });
         }
-        void value(String text,boolean on,String detail) {
+        void value(String text,boolean on,String detail,boolean saved) {
             value.setText(text);
+            value.setTextColor(readOnly?NativeDialog.DISABLED_TEXT:NativeDialog.TEXT);
             hint.setText(detail); hint.setVisibility(detail.isEmpty()?GONE:VISIBLE);
-            icon.setImageTintList(ColorStateList.valueOf(on?accent:0xff91a7a2));
-            setContentDescription(detail.isEmpty()?getContext().getString(R.string.a11y_cycle_value,label,text):getContext().getString(R.string.a11y_cycle_value_detail,label,text,detail));
+            icon.setImageTintList(ColorStateList.valueOf(readOnly?NativeDialog.DISABLED_ICON:on?accent:0xff91a7a2));
+            setContentDescription(readOnly?label+": "+(saved?getContext().getString(R.string.saved_value,text):text)+(detail.isEmpty()?"":". "+detail):detail.isEmpty()?getContext().getString(R.string.a11y_cycle_value,label,text):getContext().getString(R.string.a11y_cycle_value_detail,label,text,detail));
         }
     }
     private int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }

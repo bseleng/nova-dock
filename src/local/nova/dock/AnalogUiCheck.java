@@ -93,6 +93,7 @@ final class AnalogUiCheck {
     }
 
     private void exercise() throws Exception {
+        require(Store.managed(instrumentation.getTargetContext()),"Analog UI checks require an already managed session; use stoppedUi=true for strict view-only acceptance");
         mark("launch.startActivitySync");
         Intent intent=new Intent(instrumentation.getTargetContext(),MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -1195,7 +1196,8 @@ final class AnalogUiCheck {
             for (Map.Entry<String,?> entry:Store.prefs(activity).getAll().entrySet()) {
                 String key=entry.getKey();
                 if (key.startsWith("profile_") || key.equals("enabled") || key.equals("managed") || key.equals("start_on_boot")
-                    || key.equals("manual_docked") || key.equals("last_docked")) result.put(key,entry.getValue());
+                    || key.equals("manual_docked") || key.equals("last_docked") || key.equals("resume_automatic")
+                    || key.equals("view_only_acknowledged") || key.equals("stop_generation")) result.put(key,entry.getValue());
             }
             return result;
         });

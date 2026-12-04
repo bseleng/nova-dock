@@ -41,6 +41,19 @@ public final class GlobalChangesTest {
         check(!queue.ifIdle(oldCleanupRevision,()->{ throw new AssertionError("Stale cleanup ran"); }) && queue.current(newest),"Old cleanup must never stop a newer global session");
         SettingChanges profiles=new SettingChanges(); profiles.cancelAll();
         check(queue.current(newest),"Profile/mode cancellation must not cancel independent global work");
+        queue=new GlobalChanges();
+        GlobalChanges.Request write=queue.offer(GlobalChanges.Key.SCREEN_OFF,true,null);
+        GlobalChanges.Request oldRead=queue.offer(GlobalChanges.Key.READ,false,null);
+        GlobalChanges.Request latestRead=queue.offer(GlobalChanges.Key.READ,false,null);
+        GlobalChanges.Request runtime=queue.offer(GlobalChanges.Key.RUNTIME,false,null);
+        check(queue.hasReads() && queue.takeRead()==latestRead,"The no-service reader takes only the latest coalesced read");
+        queue.complete(oldRead);
+        check(!queue.acknowledged(latestRead.key,latestRead.revision),"An older read cannot complete the newer read target");
+        queue.complete(latestRead);
+        check(queue.takeRead()==runtime && queue.takeRead()==null,"Readonly draining includes runtime reads and never takes a native mutation");
+        queue.complete(runtime);
+        check(!queue.hasReads() && queue.take()==write,"Native mutations remain separate from readonly drain");
+        queue.complete(write);
         System.out.println("GlobalChanges tests passed");
     }
 }

@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -31,9 +32,18 @@ public final class MainActivity extends Activity {
     private HistoryDialog history;
     private HeaderBar header;
     private AlertDialog access;
+    private LinearLayout viewOnlyBanner;
+    private Button startBanner;
+    private StoppedDialog stopped;
+    private boolean resumed;
+    private boolean focusSafeNavigation;
+    private String startFailure="";
     private final Runnable observer=this::refresh;
     private final Runnable refreshLoop=new Runnable() {
-        public void run() { if (Store.managed(MainActivity.this)) DockService.refreshRuntime(MainActivity.this); refresh(); main.postDelayed(this,1500L); }
+        public void run() {
+            if (Store.managed(MainActivity.this) && !DockService.isStopping() && !DockService.isStarting()) DockService.refreshRuntime(MainActivity.this); else DockService.refreshReadOnly(MainActivity.this);
+            refresh(); main.postDelayed(this,1500L);
+        }
     };
 
     @Override public void onCreate(Bundle state) {
@@ -44,6 +54,11 @@ public final class MainActivity extends Activity {
         logButton=header.left; settingsButton=header.right;
         logButton.setContentDescription(getString(R.string.a11y_log)); settingsButton.setContentDescription(getString(R.string.a11y_settings));
         LinearLayout.LayoutParams heading=new LinearLayout.LayoutParams(-1,dp(52)); heading.leftMargin=dp(18); heading.rightMargin=dp(18); page.addView(header,heading);
+        viewOnlyBanner=new LinearLayout(this); viewOnlyBanner.setId(R.id.view_only_banner); viewOnlyBanner.setGravity(Gravity.CENTER_VERTICAL); viewOnlyBanner.setPadding(dp(12),dp(8),dp(8),dp(8)); viewOnlyBanner.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        android.graphics.drawable.GradientDrawable warning=NativeDialog.shape(this,0xff453a28,12); warning.setStroke(dp(1),0xff80683f); viewOnlyBanner.setBackground(warning);
+        TextView viewOnlyLabel=NativeDialog.text(this,getString(R.string.label_view_only),13,0xffefd29d); viewOnlyLabel.setTypeface(null,Typeface.BOLD); viewOnlyLabel.setPadding(0,0,dp(12),0); viewOnlyBanner.addView(viewOnlyLabel,new LinearLayout.LayoutParams(0,-2,1));
+        startBanner=NativeDialog.button(this,R.string.action_start_management,R.id.view_only_start,this::resumeManagement); startBanner.setTextColor(0xffffe6b8); GamepadControls.style(startBanner,0xff655132,0xffedc780,14,0xff78613b); startBanner.setMinHeight(dp(48)); viewOnlyBanner.addView(startBanner,new LinearLayout.LayoutParams(-2,-2));
+        LinearLayout.LayoutParams banner=new LinearLayout.LayoutParams(-1,-2); banner.leftMargin=dp(18); banner.rightMargin=dp(18); banner.topMargin=dp(6); page.addView(viewOnlyBanner,banner); viewOnlyBanner.setVisibility(View.GONE);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         LinearLayout root=NativeDialog.column(this); root.setPadding(dp(18),0,dp(18),dp(18)); scroll.addView(root); page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -53,7 +68,7 @@ public final class MainActivity extends Activity {
         manualModes.addView(manualDock,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout.LayoutParams hand=new LinearLayout.LayoutParams(0,-2,1); hand.leftMargin=dp(8); manualModes.addView(manualHandheld,hand); root.addView(manualModes,spaced(10));
         status=NativeDialog.text(this,"",13,NativeDialog.ACCENT); status.setPadding(dp(12),dp(6),dp(12),0); status.setVisibility(View.GONE); root.addView(status);
-        retry=NativeDialog.button(this,R.string.action_retry,0,this::retry); retry.setVisibility(View.GONE); root.addView(retry,spaced(6));
+        retry=NativeDialog.button(this,R.string.action_retry,R.id.action_retry_state,this::retry); retry.setVisibility(View.GONE); root.addView(retry,spaced(6));
 
         dockOutput=new OutputTile(true,R.id.dock_output,NativeDialog.ACCENT);
         handheldOutput=new OutputTile(false,R.id.handheld_output,0xffbeb1f7);
@@ -75,9 +90,11 @@ public final class MainActivity extends Activity {
         history=new HistoryDialog(this,getCurrentFocus()==null?logButton:getCurrentFocus());
     }
     private void showOutput(boolean docked,View returnFocus) {
+        if (!UiPolicy.editable(this)) return;
         output=new OutputDialog(this,returnFocus,docked,OutputProfiles.get(this,docked));
     }
     void saveOutput(boolean docked,OutputSpec selected) {
+        if (!UiPolicy.editable(this)) return;
         try {
             OutputSpec before=OutputProfiles.get(this,docked);
             if (!before.equals(selected)) {
@@ -90,16 +107,19 @@ public final class MainActivity extends Activity {
         catch (Exception e) { Toast.makeText(this,AppText.error(this,e),Toast.LENGTH_LONG).show(); }
     }
     void setAutomatic(boolean enabled) {
+        if (!UiPolicy.editable(this)) { if (settings!=null) settings.refresh(); return; }
         if (enabled && !ready()) { showAccess(); if (settings!=null) settings.refresh(); return; }
         DockService.automatic(this,enabled); Store.event(this,"auto_changed",enabled?"1":"0");
         if (enabled) requestNotificationPermission(); refresh();
     }
     private boolean ready() { ViewSnapshot state=DockService.snapshot(); return state!=null && state.supported && state.permitted; }
     private void selectManual(boolean docked) {
+        if (!UiPolicy.editable(this)) return;
         if (!ready()) { showAccess(); return; }
         DockService.manual(this,docked); requestNotificationPermission(); refresh();
     }
     private void changeProfile(boolean docked,int setting) {
+        if (!UiPolicy.editable(this)) return;
         try {
             Profile before=Profiles.get(this,docked); boolean active=Store.state(this).activeProfile(docked);
             RuntimeSettings live=runtimeSettings(docked,active); int oldValue=active?live.value(before,setting):before.intValue(setting);
@@ -113,7 +133,10 @@ public final class MainActivity extends Activity {
     private void refresh() {
         if (manualModes==null) return;
         boolean managed=Store.managed(this),docked=Store.lastDocked(this);
-        manualModes.setVisibility(Store.enabled(this)?View.GONE:View.VISIBLE); boolean selected=Store.manualDocked(this); manualDock.setSelected(selected); manualHandheld.setSelected(!selected);
+        boolean editable=UiPolicy.editable(this),busy=DockService.isStopping() || DockService.isStarting();
+        manualModes.setVisibility(editable && !Store.enabled(this)?View.VISIBLE:View.GONE); boolean selected=Store.manualDocked(this); manualDock.setSelected(selected); manualHandheld.setSelected(!selected);
+        manualDock.setEnabled(editable); manualHandheld.setEnabled(editable);
+        viewOnlyBanner.setVisibility(!managed && Store.viewOnlyAcknowledged(this)?View.VISIBLE:View.GONE); startBanner.setEnabled(DockService.canResume(this));
         for (GlobalChanges.Key key:new GlobalChanges.Key[]{GlobalChanges.Key.SCREEN_OFF,GlobalChanges.Key.SHOW_REFRESH}) {
             GlobalChanges.Result failure=DockService.takeGlobalError(key);
             if (failure!=null) Toast.makeText(this,AppText.error(this,failure.error,failure.detail),Toast.LENGTH_LONG).show();
@@ -121,17 +144,64 @@ public final class MainActivity extends Activity {
         ViewSnapshot state=DockService.snapshot();
         boolean profileError="error".equals(Store.statusCode(this)),waiting="waiting".equals(Store.statusCode(this));
         boolean globalError=state!=null && state.globalError!=null;
-        status.setText(profileError || waiting?AppStatus.text(this):globalError?AppText.error(this,state.globalError,""):"");
-        status.setTextColor(profileError || globalError?0xfff4aaa9:NativeDialog.ACCENT); status.setVisibility(profileError || globalError || managed && waiting?View.VISIBLE:View.GONE);
-        retry.setVisibility(profileError && managed || globalError?View.VISIBLE:View.GONE);
-        dockOutput.update(state,managed && docked); handheldOutput.update(state,managed && !docked);
-        RuntimeSettings live=runtimeSettings(docked,managed); dockCard.update(Profiles.get(this,true),managed && docked,live); handheldCard.update(Profiles.get(this,false),managed && !docked,live);
+        String problem=!startFailure.isEmpty()?startFailure:!managed || busy?UiPolicy.reason(this):profileError || waiting?AppStatus.text(this):globalError?AppText.error(this,state.globalError,""):"";
+        status.setText(problem);
+        status.setTextColor(!busy && (profileError || globalError || !startFailure.isEmpty() || state!=null && (!state.supported || !state.permitted))?0xfff4aaa9:NativeDialog.ACCENT); status.setVisibility(problem.isEmpty()?View.GONE:View.VISIBLE);
+        retry.setText(managed?R.string.action_retry:R.string.action_refresh);
+        retry.setVisibility(!busy && (profileError && managed || globalError || !managed && !problem.isEmpty())?View.VISIBLE:View.GONE);
+        dockCard.setReadOnly(!editable); handheldCard.setReadOnly(!editable);
+        dockOutput.update(state,editable && docked); handheldOutput.update(state,editable && !docked);
+        RuntimeSettings live=runtimeSettings(docked,editable); dockCard.update(Profiles.get(this,true),editable && docked,live); handheldCard.update(Profiles.get(this,false),editable && !docked,live);
         permission.setVisibility(state!=null && (!state.permitted || !state.supported)?View.VISIBLE:View.GONE);
         if (settings!=null && settings.panel.dialog.isShowing()) settings.refresh();
         if (output!=null && output.panel.dialog.isShowing()) output.refreshLive();
+        updateStoppedChoice();
     }
     private void retry() {
-        if ("error".equals(Store.statusCode(this)) && Store.managed(this)) DockService.start(this,DockService.REAPPLY); else DockService.refresh(this);
+        if (!UiPolicy.editable(this)) { startFailure=""; DockService.refreshReadOnly(this,true); return; }
+        if ("error".equals(Store.statusCode(this))) DockService.start(this,DockService.REAPPLY); else DockService.refresh(this);
+    }
+    private void resumeManagement() {
+        if (Store.managed(this) || !DockService.canResume(this)) return;
+        try { startFailure=""; DockService.resume(this); requestNotificationPermission(); }
+        catch (Exception error) { startFailure=AppText.error(this,error); }
+        refresh();
+    }
+    private void chooseViewOnly(long generation) {
+        if (!Store.acknowledgeViewOnly(this,generation)) { refresh(); return; }
+        focusSafeNavigation=true;
+        dismissStopped(); refresh();
+        logButton.post(this::focusReadOnlyNavigation);
+    }
+    private void focusReadOnlyNavigation() {
+        if (focusSafeNavigation && resumed && !Store.managed(this) && Store.viewOnlyAcknowledged(this) && logButton.hasWindowFocus() && logButton.isShown()) {
+            focusSafeNavigation=false; logButton.setFocusableInTouchMode(true); logButton.requestFocus();
+        }
+    }
+    @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (focused && logButton!=null) focusReadOnlyNavigation(); }
+    private void updateStoppedChoice() {
+        if (!resumed || isFinishing() || isDestroyed()) return;
+        if (Store.managed(this) || Store.viewOnlyAcknowledged(this)) { dismissStopped(); return; }
+        long generation=Store.stopGeneration(this);
+        if (stopped==null || stopped.generation!=generation || !stopped.isShowing()) {
+            dismissStopped(); closeDialogs(); GamepadControls.stop(this);
+            stopped=new StoppedDialog(this,generation,()->chooseViewOnly(generation),()->{
+                if (generation==Store.stopGeneration(this) && !Store.managed(this)) resumeManagement();
+            });
+        }
+        String code=Store.statusCode(this),reason=!startFailure.isEmpty()?startFailure:UiPolicy.reason(this);
+        if (reason.isEmpty() && !DockService.canResume(this)) reason=getString(R.string.status_reading_device);
+        stopped.update("stopped".equals(code) || "restored".equals(code)?R.string.stopped_title:R.string.not_running_title,reason,DockService.canResume(this));
+        if (!stopped.isShowing()) stopped.show();
+    }
+    private void dismissStopped() {
+        if (stopped!=null) { stopped.dismiss(); stopped=null; if (resumed) GamepadControls.attach(this,header,this::onBackPressed); }
+    }
+    private void closeDialogs() {
+        if (access!=null) { access.dismiss(); access=null; }
+        if (settings!=null) { settings.dismiss(); settings=null; }
+        if (output!=null) { output.dismiss(); output=null; }
+        if (history!=null) { history.dismiss(); history=null; }
     }
     private RuntimeSettings runtimeSettings(boolean docked,boolean active) {
         SettingChanges.Request[] targets=new SettingChanges.Request[5];
@@ -152,28 +222,46 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},1);
     }
     @Override public void onResume() {
-        super.onResume(); GamepadControls.attach(this,header,this::onBackPressed); DockService.observe(observer); if (Store.managed(this)) DockService.start(this,null); DockService.refresh(this); main.post(refreshLoop);
+        super.onResume(); resumed=true; focusSafeNavigation=!Store.managed(this) && Store.viewOnlyAcknowledged(this); GamepadControls.attach(this,header,this::onBackPressed); DockService.observe(observer);
+        if (UiPolicy.editable(this)) DockService.start(this,null);
+        if (Store.managed(this)) DockService.refresh(this); else DockService.refreshReadOnly(this,true);
+        main.post(refreshLoop); refresh(); focusReadOnlyNavigation();
     }
     @Override public void onPause() {
+        resumed=false; focusSafeNavigation=false;
         GamepadControls.stop(this);
         main.removeCallbacks(refreshLoop); DockService.unobserve(observer);
-        if (access!=null) access.dismiss();
-        if (settings!=null) settings.dismiss(); if (output!=null) output.dismiss(); if (history!=null) history.dismiss(); super.onPause();
+        dismissStopped(); closeDialogs(); super.onPause();
     }
     private final class OutputTile extends LinearLayout {
         private final TextView primary,secondary,hint;
+        private final ImageView icon;
         private final boolean docked;
+        private final int accent;
         OutputTile(boolean docked,int id,int accent) {
             super(MainActivity.this); setId(id); setOrientation(VERTICAL); setGravity(Gravity.CENTER); setPadding(dp(12),dp(10),dp(12),dp(10)); setMinimumHeight(dp(94));
-            this.docked=docked; GamepadControls.style(this,0xf228383b,accent,15); setOnClickListener(v->showOutput(docked,this));
-            ImageView icon=new ImageView(MainActivity.this); icon.setImageResource(R.drawable.ic_output); icon.setImageTintList(android.content.res.ColorStateList.valueOf(accent)); icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            this.docked=docked; this.accent=accent; GamepadControls.style(this,0xf228383b,accent,15); setOnClickListener(v->showOutput(docked,this));
+            icon=new ImageView(MainActivity.this); icon.setImageResource(R.drawable.ic_output); icon.setImageTintList(android.content.res.ColorStateList.valueOf(accent)); icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(icon,new LinearLayout.LayoutParams(dp(23),dp(23)));
             primary=NativeDialog.text(MainActivity.this,getString(R.string.status_updating),14,NativeDialog.TEXT); primary.setTypeface(null,Typeface.BOLD); primary.setGravity(Gravity.CENTER); primary.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams label=new LinearLayout.LayoutParams(-1,-2); label.topMargin=dp(8); addView(primary,label);
             secondary=NativeDialog.text(MainActivity.this,"",9,NativeDialog.MUTED); secondary.setGravity(Gravity.CENTER); secondary.setPadding(0,dp(3),0,0); secondary.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); addView(secondary,new LinearLayout.LayoutParams(-1,-2));
             hint=NativeDialog.text(MainActivity.this,"",9,NativeDialog.MUTED); hint.setGravity(Gravity.CENTER); hint.setPadding(0,dp(3),0,0); hint.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); addView(hint,new LinearLayout.LayoutParams(-1,-2));
+            setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host,info);
+                    boolean editable=UiPolicy.editable(MainActivity.this);
+                    info.setClassName(editable?Button.class.getName():TextView.class.getName());
+                    if (!editable) { info.setEnabled(false); info.setClickable(false); info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK); }
+                }
+            });
         }
         void update(ViewSnapshot state,boolean active) {
+            boolean editable=UiPolicy.editable(MainActivity.this);
+            setActivated(!editable); setClickable(editable); setFocusable(true);
+            primary.setTextColor(editable?NativeDialog.TEXT:NativeDialog.DISABLED_TEXT);
+            secondary.setTextColor(editable?NativeDialog.MUTED:NativeDialog.DISABLED_TEXT);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(editable?accent:NativeDialog.DISABLED_ICON));
             OutputSpec saved=OutputProfiles.get(MainActivity.this,docked);
             SettingChanges.Request target=active?DockService.profileTarget(docked,SettingChanges.OUTPUT):null;
             GlobalSettings.Snapshot actual=state!=null && state.globalError==null?state.globals:null;
@@ -187,6 +275,7 @@ public final class MainActivity extends Activity {
                 value=getString(R.string.value_unknown); resolution=""; summary=value; detail=getString(R.string.saved_value,GlobalText.savedSummary(MainActivity.this,saved));
             } else { value=GlobalText.savedPrimary(MainActivity.this,saved); resolution=GlobalText.savedSecondary(saved); summary=GlobalText.savedSummary(MainActivity.this,saved); }
             primary.setText(value); secondary.setText(resolution); secondary.setVisibility(resolution.isEmpty()?GONE:VISIBLE); hint.setText(detail); hint.setVisibility(detail.isEmpty()?GONE:VISIBLE);
+            if (!UiPolicy.editable(MainActivity.this) && !active) summary=getString(R.string.saved_value,summary);
             setContentDescription(getString(docked?R.string.mode_docked:R.string.mode_handheld)+" · "+getString(R.string.setting_output_mode)+": "+summary+(detail.isEmpty()?"":". "+detail));
         }
     }

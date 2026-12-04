@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-04
+
+- Add a full-app stopped-session chooser with explicit Start / View only actions, isolated touch/gamepad input and B/Start to enter viewing.
+- Keep View only across reopening, language changes and process restarts. Allow profile/settings/log inspection and language selection while blocking saved-profile edits, device writes, Clear and Restore.
+- Add a pinned amber viewing banner with space around Start, muted unavailable controls and neutral gamepad focus for saved values.
+- Remember automatic/manual policy and the manual target for explicit resumption; use Auto when upgrading an already stopped session without that information. Preserve existing defaults, profiles and original-setting snapshots.
+- Read stopped-session state off the UI thread without starting a foreground service. Guard stale commands and startup/stop transitions; finish service cleanup when reads race with Stop.
+- Add stopped/view-only device checks and refresh English/Russian documentation with 18 new device screenshots.
+
 ## 0.5.0 — 2026-11-26
 
 - Adopt the owner's saved defaults: Dock 60 Hz / Sport / High Performance / controller Off / bypass On; Handheld 120 Hz / Quiet / Standard / Xbox / bypass Off. Both output profiles start at 4:3 + Leave as is; upgrades preserve saved choices.

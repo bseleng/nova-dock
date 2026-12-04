@@ -20,6 +20,9 @@ public final class DeviceCheck extends Instrumentation {
     private Bundle arguments;
     @Override public void onCreate(Bundle b) { arguments=b; start(); }
     @Override public void onStart() {
+        if ("true".equals(arguments.getString("stoppedUi"))) {
+            StoppedUiCheck.run(this,"true".equals(arguments.getString("stoppedResume")),"true".equals(arguments.getString("stoppedPersist"))); return;
+        }
         if ("true".equals(arguments.getString("headerLayout"))) {
             Bundle result=new Bundle(); final String[] report=new String[1]; final Throwable[] failure=new Throwable[1]; int code=-1;
             try {

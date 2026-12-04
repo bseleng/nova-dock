@@ -21,24 +21,29 @@ final class ControlState {
             action.run(); return true;
         }
     }
-    final boolean managed, automatic, manualDocked, lastDocked;
+    final boolean managed, automatic, manualDocked, lastDocked, resumeAutomatic;
     ControlState(Boolean managed,boolean automatic,Boolean manualDocked,boolean lastDocked) {
+        this(managed,automatic,manualDocked,lastDocked,null);
+    }
+    ControlState(Boolean managed,boolean automatic,Boolean manualDocked,boolean lastDocked,Boolean resumeAutomatic) {
         this.managed=managed==null?automatic:managed;
         this.automatic=automatic;
         this.manualDocked=manualDocked==null?lastDocked:manualDocked;
         this.lastDocked=lastDocked;
+        this.resumeAutomatic=resumeAutomatic==null?this.managed?automatic:true:resumeAutomatic;
     }
     ControlState automatic(boolean enabled) {
-        return new ControlState(true,enabled,enabled?manualDocked:lastDocked,lastDocked);
+        return new ControlState(true,enabled,enabled?manualDocked:lastDocked,lastDocked,enabled);
     }
     ControlState manual(boolean docked) {
-        return new ControlState(true,false,docked,lastDocked);
+        return new ControlState(true,false,docked,lastDocked,false);
     }
     ControlState applied(boolean docked) {
-        return new ControlState(managed,automatic,manualDocked,docked);
+        return new ControlState(managed,automatic,manualDocked,docked,resumeAutomatic);
     }
-    ControlState stopped() { return new ControlState(false,false,manualDocked,lastDocked); }
-    ControlState freezeManual(Boolean settled) { return new ControlState(managed,automatic,settled==null?lastDocked:settled,lastDocked); }
+    ControlState stopped() { return new ControlState(false,false,manualDocked,lastDocked,managed?automatic:resumeAutomatic); }
+    ControlState resumed() { return new ControlState(true,resumeAutomatic,manualDocked,lastDocked,resumeAutomatic); }
+    ControlState freezeManual(Boolean settled) { return new ControlState(managed,automatic,settled==null?lastDocked:settled,lastDocked,resumeAutomatic); }
     boolean needsManualApply(Boolean applied,boolean force) {
         return managed && !automatic && (force || applied==null || applied!=manualDocked);
     }

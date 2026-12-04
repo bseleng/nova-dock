@@ -10,6 +10,11 @@
     <item name="journal_order" type="id"/><item name="journal_summary" type="id"/>
     <item name="hold_hint" type="id"/>
     <item name="action_restore_settings" type="id"/>
+    <item name="stopped_overlay" type="id"/><item name="stopped_card" type="id"/>
+    <item name="stopped_title" type="id"/><item name="stopped_reason" type="id"/>
+    <item name="stopped_view_only" type="id"/><item name="stopped_start" type="id"/>
+    <item name="view_only_banner" type="id"/><item name="view_only_start" type="id"/>
+    <item name="action_retry_state" type="id"/><item name="action_refresh_settings" type="id"/><item name="action_apply_output" type="id"/>
     <item name="dock_rate" type="id"/><item name="dock_performance" type="id"/><item name="dock_fan" type="id"/><item name="dock_bypass" type="id"/><item name="dock_controller" type="id"/>
     <item name="handheld_rate" type="id"/><item name="handheld_performance" type="id"/><item name="handheld_fan" type="id"/><item name="handheld_bypass" type="id"/><item name="handheld_controller" type="id"/>
 </resources>

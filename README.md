@@ -7,9 +7,11 @@
 
 Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure screen refresh rate, Retroid video output, cooling, performance, controller layout and bypass charging in one native Android app. Use touch or a gamepad, with English, Russian and system-language selection.
 
-**[Download APK](https://github.com/bseleng/nova-dock/releases/tag/v0.5.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
+**[Download APK](https://github.com/bseleng/nova-dock/releases/tag/v0.6.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
 > **Early prototype.** A physical dock/undock cycle has been confirmed by the owner on a real Nova. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
+
+**New in 0.6.0:** an explicit Start / View only choice after stopping, safe resumption of the previous mode, and a distinct amber viewing banner with unavailable controls shown in muted colors. The complete flow supports touch and gamepad input.
 
 ## Default profiles
 
@@ -23,11 +25,11 @@ Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure sc
 | Output timing | Leave as is | Leave as is |
 | Output aspect ratio | **4:3** | **4:3** |
 
-These defaults match the owner's saved Nova profiles for 0.5.0. Updating preserves existing saved choices.
+The 0.6.0 defaults are unchanged from 0.5.0. Updating preserves existing saved choices.
 
 ## Customize each profile
 
-Most tiles cycle their value when tapped. The output tile opens an editor with separate aspect and resolution/refresh-rate selectors. Changes save immediately after selection is confirmed. In the active card, a change also applies immediately; in the other card, it is saved for the next mode switch.
+While management is running, most tiles cycle their value when tapped. The output tile opens an editor with separate aspect and resolution/refresh-rate selectors. Changes save immediately after selection is confirmed. In the active card, a change also applies immediately; in the other card, it is saved for the next mode switch.
 
 - **Refresh rate:** Leave as is → 60 Hz → 120 Hz.
 - **Performance:** Standard → Performance → High Performance.
@@ -64,10 +66,12 @@ The Log button opens an event list with single-line timestamps and colored statu
 
 ## Screenshots
 
-Captured directly from Retroid Pocket Nova running **0.5.0**, at 1280 × 960 and 115% system font size. These English screenshots show the release presets; the Russian guide includes Russian screenshots.
+Captured directly from Retroid Pocket Nova running **0.6.0**, at 1280 × 960 and 115% system font size. These English screenshots show the release presets; the Russian guide includes Russian screenshots.
 
-| [Main screen](docs/images/overview.png) | [Profile tiles and gamepad focus](docs/images/profiles.png) |
+| [Stopped management](docs/images/stopped.png) | [View only](docs/images/view-only.png) |
 |---|---|
+| <img src="docs/images/stopped.png" width="420" alt="Dimmed app with View only and Start choices"> | <img src="docs/images/view-only.png" width="420" alt="Amber viewing banner with an inset Start button and muted unavailable profile tiles"> |
+| [Main screen](docs/images/overview.png) | [Profile tiles and gamepad focus](docs/images/profiles.png) |
 | <img src="docs/images/overview.png" width="420" alt="nova/dock with Log left, Settings right and two profile cards"> | <img src="docs/images/profiles.png" width="420" alt="Controller and bypass tiles with visible gamepad focus"> |
 | [Settings and focus-only hold hint](docs/images/settings.png) | [Log with compact statistics](docs/images/journal.png) |
 | <img src="docs/images/settings.png" width="420" alt="Restore left, Close right, Hold A below the focused action and four settings switches"> | <img src="docs/images/journal.png" width="420" alt="Clear with Hold A hint, latest-first caption and right-aligned record count and size"> |
@@ -110,8 +114,8 @@ Nova Dock reads the system configuration directly. Retroid's own menu keeps its 
 
 ## Getting started
 
-1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.5.0).
-2. Open **Nova Dock**, choose your presets, then enable **Switch modes automatically** in Settings, or select a mode manually.
+1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.6.0).
+2. Open **Nova Dock** and choose **Start** to enable management, then adjust the profile tiles. A new installation starts automatic switching; an existing installation resumes its remembered mode. Choose **View only** to browse without changing profiles or device settings.
 3. Allow notifications so the current profile and stop action remain accessible.
 4. Connect or disconnect your external display. Allow about **5 seconds** for the connection to settle and the profile to apply.
 
@@ -134,7 +138,15 @@ Tiles in the active manual card apply changes immediately, just as in automatic 
 
 **Start on boot** is enabled by default and works with either automatic or manual management. Turning it off leaves the current session running but prevents startup after the next reboot. Opening the app manually resumes a session that has not been explicitly stopped.
 
-The notification's Stop action stops management and leaves current device values in place. Restoring original settings also stops management. After either action, choose a manual mode or enable automatic switching to begin a new session. An APK update resumes an active session independently of the boot switch.
+The notification's Stop action stops management and leaves current device values in place. Restoring original settings also stops management. An APK update resumes an active session independently of the boot switch.
+
+### Stop, resume and View only
+
+Opening a stopped session dims the whole app and offers **Start** or **View only**. Start resumes the previous automatic or manual mode and applies its saved profile. For sessions stopped by 0.5.0, which did not retain that choice, Start uses automatic switching.
+
+View only allows reading saved profiles, Settings and Log, and changing the app language. Profile editing, device changes, log clearing and restoring settings are unavailable. A pinned amber banner keeps Start accessible, with space around the button. Unavailable controls use muted colors; saved values remain focusable with a neutral outline for gamepad inspection. Viewing does not start the management foreground service or its notification, and reopening or changing language preserves this choice until the next management session is stopped. [View-only Settings screenshot](docs/images/view-only-settings.png).
+
+Use the D-pad or left stick to select a choice, and A or touch to confirm. While the stopped-session choice is open, B and Start enter View only; Select has no action. In View only, the usual Start → Settings and Select → Log shortcuts return. Starting management always requires the explicit Start action.
 
 Real automatic-mode reboots with and without an external display were verified on 0.3.0 without opening Nova Dock. The startup option was also checked on 0.4.0 with real on/off reboots. See compatibility notes for the tested firmware and limits.
 
@@ -214,6 +226,8 @@ The follow-up device run read back all 14 stock aspect/preset combinations, chec
 
 The editable dock-controller follow-up verified left-stick X/Y and D-pad navigation to that tile, A cycling Off/Xbox/Retro while inactive without changing native values, active controller-only writes, storage upgrade fallback, and 1,708 stable tile presentations. Original settings and key presence were restored after testing.
 
+The 0.6.0 checks verified the real notification Stop action, strict View only with unchanged saved/native settings and no foreground service, touch and gamepad input isolation, explicit resumption of the previous manual mode, and safe handling of stale editor callbacks and an injected startup failure. View only survived activity recreation, language changes and a cold process restart. The amber banner, button spacing and muted controls were checked directly on the Nova at 115% font size; the device's previous settings were restored after testing.
+
 Long-term background survival, objective TV frame-pacing measurements and each emulator's controller/session handling remain unverified. The app currently accepts only Nova on Android 13.
 
 ## Build
@@ -226,7 +240,7 @@ cd nova-dock
 python3 build.py
 ```
 
-Output: `dist/Nova-Dock-0.5.0.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
+Output: `dist/Nova-Dock-0.6.0.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
 
 Check all twelve tile layouts on a connected device, including RU/EN, 100/115% font sizes and short/long labels:
 
@@ -261,6 +275,14 @@ To also test non-default profiles and **Leave as is**:
 ```sh
 adb shell am instrument -w -e profiles true -e customProfiles true local.nova.dock/.DeviceCheck
 ```
+
+Check the stopped-session chooser, strict View only, gamepad/touch input and a startup failure before service dispatch:
+
+```sh
+adb shell am instrument -w -e stoppedUi true local.nova.dock/.DeviceCheck
+```
+
+This check restores app preferences and language. Adding `-e stoppedResume true` also tests actual management resumption and applies the saved profile; temporary device overrides then need to be restored separately.
 
 Instrumentation restarts the application process. Reopen Nova Dock afterward to resume an active automatic or manual session:
 

@@ -20,6 +20,9 @@ import android.view.Display;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 public final class DockService extends Service {
@@ -30,11 +33,21 @@ public final class DockService extends Service {
     static final String MANUAL = "local.nova.dock.MANUAL";
     static final String CHANGE = "local.nova.dock.CHANGE";
     static final String GLOBAL = "local.nova.dock.GLOBAL";
+    static final String RESUME = "local.nova.dock.RESUME";
     private static final SettingChanges changes = new SettingChanges();
     private static final GlobalChanges globals=new GlobalChanges();
     private static final Set<Runnable> observers=new HashSet<>();
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static volatile ViewSnapshot snapshot;
+    private static volatile DockService liveService;
+    private static volatile long snapshotRevision=-1,fullReadAt;
+    private static volatile long stopBarrier,stopReceived,stopAbandoned,startBarrier;
+    private static final Object readLock=new Object();
+    private static boolean readsRunning,forceRead;
+    private static Context readContext;
+    private static final ThreadPoolExecutor reads=new ThreadPoolExecutor(0,1,3L,TimeUnit.SECONDS,new LinkedBlockingQueue<>(),task->{
+        Thread thread=new Thread(task,"NovaDockRead"); thread.setDaemon(true); return thread;
+    });
     private static final ControlState.Revisions controls=new ControlState.Revisions();
     static final Object hardware=new Object();
     private HandlerThread thread;
@@ -77,22 +90,64 @@ public final class DockService extends Service {
             signal();
         }
     };
-    static void start(Context c, String action) {
+    static synchronized void start(Context c, String action) {
         Intent i = new Intent(c, DockService.class);
         if (action != null) i.setAction(action);
         if (STOP.equals(action) || RESTORE.equals(action)) {
-            i.putExtra("revision",controls.next());
+            if (RESTORE.equals(action)) requireManaged(c);
+            else if (!Store.managed(c)) return; // A repeated Stop preserves the stopped choice and policy.
+            long revision=controls.next(); stopBarrier=revision; stopReceived=0; stopAbandoned=0; startBarrier=0;
+            i.putExtra("revision",revision);
             Store.stop(c);
+            changes.cancelAll();
             long cutoff=globals.revision(); globals.cancelThrough(cutoff); i.putExtra("global_cutoff",cutoff);
+            changed();
+            try { c.startForegroundService(i); }
+            catch (RuntimeException error) {
+                stopAbandoned=revision;
+                try { c.stopService(new Intent(c,DockService.class)); } catch (RuntimeException ignored) { }
+                Store.failure(c,new Failure("start_failed",error.getClass().getSimpleName()));
+                refreshReadOnly(c,true);
+            }
+            return;
         }
+        if (!Store.managed(c)) return;
         c.startForegroundService(i);
     }
-    static void automatic(Context c,boolean enabled) {
+    static synchronized void resume(Context c) {
+        if (Store.managed(c)) return;
+        if (isStopping() || isStarting()) throw new Failure("control_busy");
+        if (!canResume(c)) throw new Failure("control_not_ready");
+        long revision=controls.next(); startBarrier=revision;
+        try { Store.resume(c); }
+        catch (RuntimeException error) { startBarrier=0; throw error; }
+        changed();
+        try { c.startForegroundService(new Intent(c,DockService.class).setAction(RESUME).putExtra("revision",revision)); }
+        catch (RuntimeException error) {
+            if (controls.current(revision)) { Store.stop(c); if (startBarrier==revision) startBarrier=0; }
+            Failure failure=new Failure("start_failed",error.getClass().getSimpleName());
+            Store.failure(c,failure); changed(); throw failure;
+        }
+    }
+    static boolean isStopping() { return stopBarrier!=0; }
+    static boolean isStarting() { return startBarrier!=0; }
+    static boolean canResume(Context c) {
+        ViewSnapshot state=snapshot;
+        return !Store.managed(c) && !isStopping() && !isStarting() && snapshotRevision==controls.latest()
+            && state!=null && state.supported && state.permitted && state.globals!=null && state.globalError==null;
+    }
+    private static void requireManaged(Context c) {
+        if (!Store.managed(c)) throw new Failure("management_stopped");
+        if (isStopping() || isStarting()) throw new Failure("control_busy");
+    }
+    static synchronized void automatic(Context c,boolean enabled) {
+        requireManaged(c); startBarrier=0;
         long revision=controls.next();
         Store.automatic(c,enabled);
         c.startForegroundService(new Intent(c,DockService.class).setAction(RECONFIGURE).putExtra("revision",revision));
     }
-    static void manual(Context c,boolean docked) {
+    static synchronized void manual(Context c,boolean docked) {
+        requireManaged(c); startBarrier=0;
         long revision=controls.next();
         Store.manual(c,docked);
         c.startForegroundService(new Intent(c,DockService.class).setAction(MANUAL).putExtra("docked",docked).putExtra("revision",revision));
@@ -100,14 +155,21 @@ public final class DockService extends Service {
     static void restore(Context c) {
         start(c,RESTORE);
     }
-    static GlobalChanges.Request global(Context c,GlobalChanges.Key key,boolean value,OutputMode.Choice output) {
+    static synchronized GlobalChanges.Request global(Context c,GlobalChanges.Key key,boolean value,OutputMode.Choice output) {
+        boolean read=key==GlobalChanges.Key.READ || key==GlobalChanges.Key.RUNTIME;
+        if (!read) requireManaged(c);
         GlobalChanges.Request request=globals.offer(key,value,output);
+        if (read && !Store.managed(c)) { scheduleReads(c,key==GlobalChanges.Key.READ); return request; }
         try { c.startForegroundService(new Intent(c,DockService.class).setAction(GLOBAL)); }
         catch (RuntimeException e) { globals.complete(request,"global_write_failed",""); throw e; }
         return request;
     }
     static void refresh(Context c) { global(c,GlobalChanges.Key.READ,false,null); }
     static void refreshRuntime(Context c) { global(c,GlobalChanges.Key.RUNTIME,false,null); }
+    static void refreshReadOnly(Context c) { refreshReadOnly(c,false); }
+    static void refreshReadOnly(Context c,boolean force) {
+        globals.offer(GlobalChanges.Key.READ,false,null); scheduleReads(c,force);
+    }
     static ViewSnapshot snapshot() { return snapshot; }
     static GlobalChanges.Request globalTarget(GlobalChanges.Key key) { return globals.target(key); }
     static GlobalChanges.Result globalResult(GlobalChanges.Key key) { return globals.result(key); }
@@ -118,14 +180,17 @@ public final class DockService extends Service {
     private static void changed() {
         main.post(()->{ ArrayList<Runnable> listeners; synchronized (DockService.class) { listeners=new ArrayList<>(observers); } for (Runnable observer:listeners) observer.run(); });
     }
-    static SettingChanges.Request change(Context c,Profile profile,int setting) {
+    static synchronized SettingChanges.Request change(Context c,Profile profile,int setting) {
+        requireManaged(c);
         return dispatchChange(c,changes.offer(profile,setting));
     }
-    static SettingChanges.Request changeOutput(Context c,boolean docked,OutputSpec spec) {
+    static synchronized SettingChanges.Request changeOutput(Context c,boolean docked,OutputSpec spec) {
+        requireManaged(c);
         return dispatchChange(c,changes.offerOutput(Profiles.get(c,docked),spec));
     }
     private static SettingChanges.Request dispatchChange(Context c,SettingChanges.Request request) {
         try {
+            requireManaged(c);
             c.startForegroundService(new Intent(c,DockService.class).setAction(CHANGE));
         } catch (RuntimeException e) {
             changes.complete(request);
@@ -134,16 +199,67 @@ public final class DockService extends Service {
         }
         return request;
     }
+    private static void scheduleReads(Context c,boolean force) {
+        synchronized (readLock) {
+            readContext=c.getApplicationContext(); if (readContext==null) readContext=c;
+            forceRead|=force;
+            if (readsRunning) return;
+            readsRunning=true; reads.execute(DockService::drainReads);
+        }
+    }
+    private static void drainReads() {
+        while (true) {
+            GlobalChanges.Request request; Context context; boolean force;
+            synchronized (readLock) {
+                request=globals.takeRead(); context=readContext; force=forceRead; forceRead=false;
+                if (request==null) { readsRunning=false; return; }
+            }
+            String failure=null;
+            long revision=controls.latest(); boolean managed=Store.managed(context);
+            try {
+                synchronized (hardware) {
+                    Retroid device=new Retroid(context); ViewSnapshot before=snapshot;
+                    java.util.Map<String,String> runtime=before==null?new java.util.LinkedHashMap<>():before.runtime;
+                    GlobalSettings.Snapshot settings=before==null?null:before.globals;
+                    boolean supported=device.supported(),permitted=device.permitted();
+                    String error=before==null?null:before.globalError;
+                    boolean full=force || before==null || settings==null || error!=null || snapshotRevision!=revision || SystemClock.elapsedRealtime()-fullReadAt>=5000L;
+                    try {
+                        runtime=device.snapshot();
+                        if (!supported) throw new Failure("unsupported_device");
+                        if (!permitted) throw new Failure("vendor_unavailable");
+                        if (full) settings=new GlobalSettings(context,device.bridge).read();
+                        error=null;
+                    } catch (Exception problem) { error=problem instanceof Failure?((Failure)problem).code:"global_read_failed"; }
+                    failure=error;
+                    if (controls.current(revision) && managed==Store.managed(context) && globals.current(request)) {
+                        snapshot=new ViewSnapshot(runtime,settings,supported,permitted,error); snapshotRevision=revision;
+                        if (full) fullReadAt=SystemClock.elapsedRealtime();
+                    }
+                    // A failed/abandoned Stop has no worker left; the hardware lock is its completion barrier.
+                    if (!Store.managed(context) && stopAbandoned==revision && stopBarrier==revision && controls.current(revision)) {
+                        stopBarrier=0; stopAbandoned=0; stopReceived=0;
+                    }
+                }
+            } catch (Exception problem) { failure=problem instanceof Failure?((Failure)problem).code:"global_read_failed"; }
+            finally { globals.complete(request,failure,""); changed(); nudgeCleanup(); }
+        }
+    }
+    private static void nudgeCleanup() {
+        DockService service=liveService;
+        if (service!=null && service.worker!=null && !service.destroyed) service.worker.post(service::cleanup);
+    }
     static boolean acknowledged(boolean docked,int setting,long revision) {
         return changes.acknowledged(docked,setting,revision);
     }
     static SettingChanges.Request profileTarget(boolean docked,int setting) { return changes.target(docked,setting); }
     @Override public void onCreate() {
         super.onCreate();
+        liveService=this;
         retroid = new Retroid(this);
         globalSettings=new GlobalSettings(this,retroid.bridge);
         updateChannel();
-        startForeground(1, notification(getString(Store.enabled(this)?R.string.status_checking:R.string.status_manual)));
+        startForeground(1, notification(getString(isStopping()?R.string.status_stopping_control:isStarting()?R.string.status_starting_control:Store.enabled(this)?R.string.status_checking:R.string.status_manual)));
         thread = new HandlerThread("NovaDock"); thread.start();
         worker = new Handler(thread.getLooper());
         getSystemService(DisplayManager.class).registerDisplayListener(listener, worker);
@@ -167,8 +283,11 @@ public final class DockService extends Service {
         }
         boolean stopping=STOP.equals(action) || RESTORE.equals(action);
         Long dispatched=intent!=null && intent.hasExtra("revision")?intent.getLongExtra("revision",0):null;
+        if (STOP.equals(action) && dispatched==null && !Store.managed(this) && (stopBarrier!=0 || !running)) { cleanup(); return START_NOT_STICKY; }
+        if (RESTORE.equals(action) && dispatched==null && !Store.managed(this)) { cleanup(); return START_NOT_STICKY; }
         long stopRevision=stopping?controls.receiveStop(dispatched,Store.managed(this)):0;
         if (stopRevision!=0) {
+            stopBarrier=stopRevision; stopReceived=stopRevision; stopAbandoned=0; startBarrier=0;
             stoppingRevision=stopRevision;
             Store.stop(this);
             running = false;
@@ -176,6 +295,7 @@ public final class DockService extends Service {
             changes.cancelAll();
             globals.cancelThrough(intent.getLongExtra("global_cutoff",globals.revision()));
             worker.removeCallbacksAndMessages(null);
+            changed();
             worker.post(() -> {
                 try {
                     if (!controls.current(stopRevision)) return;
@@ -190,16 +310,23 @@ public final class DockService extends Service {
                 finally {
                     applied=null;
                     if (stoppingRevision==stopRevision) stoppingRevision=0;
-                    publish(true); changed(); cleanup();
+                    publish(true);
+                    if (stopBarrier==stopRevision) { stopBarrier=0; stopReceived=0; stopAbandoned=0; }
+                    if (globals.hasReads()) scheduleReads(this,false);
+                    changed(); cleanup();
                 }
             });
             return START_NOT_STICKY;
         }
+        if (stopping) { cleanup(); return Store.managed(this)?START_STICKY:START_NOT_STICKY; }
         if (!Store.managed(this)) { changes.cancelAll(); stopSelf(startId); return START_NOT_STICKY; }
         if (!retroid.supported() || !retroid.permitted()) {
             Store.stop(this);
+            long rejected=intent==null?controls.latest():intent.getLongExtra("revision",controls.latest());
+            if (startBarrier==rejected) startBarrier=0;
             changes.cancelAll();
             Store.failure(this,new Failure("vendor_unavailable"));
+            changed();
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -210,7 +337,14 @@ public final class DockService extends Service {
         }
         if (!Store.enabled(this)) stopObserving();
         long revision=stopping || intent==null?controls.latest():intent.getLongExtra("revision",controls.latest());
-        if (cold && controls.latest()==0) {
+        if (RESUME.equals(action)) {
+            changes.cancelAll(); stopObserving();
+            worker.post(()->{
+                if (!controls.current(revision) || !running || !Store.managed(this)) return;
+                applied=null; appliedOutput=null; attempted=null; failures=0;
+                configure(true,revision);
+            });
+        } else if (cold && controls.latest()==0) {
             // After process death, persisted state is authoritative; old in-process revisions died too.
             worker.post(()->configure(true,controls.latest()));
         } else if (MANUAL.equals(action) && intent.hasExtra("docked")) {
@@ -280,6 +414,7 @@ public final class DockService extends Service {
             if (!applyCompleteMode(mode,()->false)) { applied=null; return; }
             if (!running || !Store.managed(this)) return;
             applied=mode; attempted=null; failures=0; Store.applied(this,mode);
+            completeStart();
             normalStatus(mode);
             modeEvent(mode,"manual"); scheduleObservedOutput(mode,appliedOutput); publish(true); changed();
         } catch (Exception e) { applied=null; publish(true); if (running && Store.managed(this)) error(e); }
@@ -293,7 +428,8 @@ public final class DockService extends Service {
         Store.event(this,"mode_applied",mode?"1":"0",Integer.toString(p.rate),Integer.toString(p.fan),Integer.toString(p.performance),Integer.toString(p.layout),p.bypassCharging?"1":"0",source,output.aspect.name(),output.presetCode());
     }
     private boolean applyCompleteMode(boolean mode,BooleanSupplier requireConnection) throws Exception {
-        if (!retroid.apply(mode,requireConnection)) return false;
+        // Auto OFF/manual selection may let a started transition settle; only relinquishing ownership cancels it.
+        if (!retroid.apply(mode,requireConnection,()->running && Store.managed(this))) return false;
         if (!running || !Store.managed(this)) return false;
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(mode).equals(Detector.sample(this).connected)) return false;
         OutputSpec spec=OutputProfiles.get(this,mode);
@@ -311,6 +447,7 @@ public final class DockService extends Service {
             Detector.Sample sample = Detector.sample(this);
             if (sample.connected == null) {
                 stable.update(null, SystemClock.elapsedRealtime());
+                completeStart(); // Monitoring is configured; waiting must not lock manual/cancel controls forever.
                 Store.status(this,"waiting",""); notifyStatus(AppStatus.text(this)); changed();
                 return;
             }
@@ -333,6 +470,7 @@ public final class DockService extends Service {
             applied = mode;
             failures = 0;
             Store.applied(this,mode);
+            completeStart();
             normalStatus(mode); modeEvent(mode,"automatic"); scheduleObservedOutput(mode,appliedOutput); publish(true); changed();
             // Do not continuously reconcile settings: quick-panel edits last until the next mode.
         } catch (Exception e) { if (transitioning) { applied=null; publish(true); } failures++; if (running && Store.managed(this)) error(e); }
@@ -366,7 +504,12 @@ public final class DockService extends Service {
         finally { publish(request.setting==SettingChanges.OUTPUT); changes.complete(request); changed(); }
     }
     private void error(Exception e) {
+        completeStart();
         Store.failure(this,e); notifyStatus(AppStatus.text(this)); changed();
+    }
+    private void completeStart() {
+        long revision=startBarrier;
+        if (revision!=0 && controls.current(revision)) { startBarrier=0; changed(); }
     }
     private void scheduleObservedOutput(boolean mode,OutputSpec spec) {
         if (observedOutput!=null) worker.removeCallbacks(observedOutput);
@@ -405,6 +548,8 @@ public final class DockService extends Service {
         try {
             if (!globals.current(request)) return;
             if (request.key!=GlobalChanges.Key.READ && request.key!=GlobalChanges.Key.RUNTIME) {
+                if (!Store.managed(this)) throw new Failure("management_stopped");
+                if (isStopping() || isStarting()) throw new Failure("control_busy");
                 if (!retroid.supported()) throw new Failure("unsupported_device");
                 if (!retroid.permitted()) throw new Failure("vendor_unavailable");
                 switch (request.key) {
@@ -445,6 +590,8 @@ public final class DockService extends Service {
             } catch (Exception e) { globalError=e instanceof Failure?((Failure)e).code:"global_read_failed"; }
         }
         snapshot=new ViewSnapshot(runtime,globalSnapshot,supported,permitted,globalError);
+        snapshotRevision=controls.latest();
+        if (readGlobals) fullReadAt=SystemClock.elapsedRealtime();
         return readGlobals?globalError:null;
     }
     private void cleanup() {
@@ -481,6 +628,7 @@ public final class DockService extends Service {
     private void notifyStatus(String text) { getSystemService(NotificationManager.class).notify(1, notification(text)); }
     @Override public void onDestroy() {
         destroyed=true;
+        if (liveService==this) liveService=null;
         running = false;
         observing=false;
         changes.cancelAll();
@@ -488,6 +636,9 @@ public final class DockService extends Service {
         unregisterReceiver(receiver);
         if (worker != null) worker.removeCallbacksAndMessages(null);
         if (thread != null) thread.quitSafely();
+        if (!Store.managed(this) && stoppingRevision!=0 && stopBarrier==stoppingRevision && stopReceived==stoppingRevision) {
+            stopAbandoned=stoppingRevision; refreshReadOnly(this,true);
+        }
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }

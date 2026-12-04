@@ -59,24 +59,36 @@ final class GamepadControls {
         }
     }
     static void style(View view,int normal,int accent,int radius) {
+        style(view,normal,accent,radius,0xff35494d);
+    }
+    static void style(View view,int normal,int accent,int radius,int focusColor) {
         float density=view.getResources().getDisplayMetrics().density;
         GradientDrawable background=shape(normal,radius*density);
-        GradientDrawable focused=shape(0xff35494d,radius*density);
+        GradientDrawable focused=shape(focusColor,radius*density);
         focused.setStroke(Math.round(2*density),accent);
+        GradientDrawable disabled=shape(NativeDialog.DISABLED_SURFACE,radius*density);
+        GradientDrawable readOnlyFocus=shape(NativeDialog.DISABLED_FOCUS,radius*density);
+        readOnlyFocus.setStroke(Math.round(2*density),NativeDialog.MUTED);
         GradientDrawable selected=shape(0xff305a52,radius*density);
         GradientDrawable selectedFocus=shape(0xff3c7063,radius*density); selectedFocus.setStroke(Math.round(2*density),accent);
         StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled},disabled);
+        // Read-only values remain focusable for gamepad inspection, with a neutral focus frame.
+        states.addState(new int[]{android.R.attr.state_activated,android.R.attr.state_focused},readOnlyFocus);
+        states.addState(new int[]{android.R.attr.state_activated},disabled);
         states.addState(new int[]{android.R.attr.state_selected,android.R.attr.state_focused},selectedFocus);
         states.addState(new int[]{android.R.attr.state_focused},focused);
         states.addState(new int[]{android.R.attr.state_selected},selected);
         states.addState(new int[]{},background);
         int left=view.getPaddingLeft(), top=view.getPaddingTop(), right=view.getPaddingRight(), bottom=view.getPaddingBottom();
-        view.setBackground(new RippleDrawable(ColorStateList.valueOf((accent&0x00ffffff)|0x33000000),states,shape(0xffffffff,radius*density)));
+        ColorStateList ripple=new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_activated},new int[]{}},new int[]{0,0,(accent&0x00ffffff)|0x33000000});
+        view.setBackground(new RippleDrawable(ripple,states,shape(0xffffffff,radius*density)));
         int horizontal=Math.round(12*density), vertical=Math.round(8*density);
         view.setPadding(Math.max(left,horizontal),Math.max(top,vertical),Math.max(right,horizontal),Math.max(bottom,vertical));
         view.setMinimumHeight(Math.max(view.getMinimumHeight(),Math.round(44*density)));
         if (view instanceof TextView) {
             TextView text=(TextView)view;
+            text.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{NativeDialog.DISABLED_TEXT,text.getCurrentTextColor()}));
             text.setGravity((text.getGravity()&~Gravity.VERTICAL_GRAVITY_MASK)|Gravity.CENTER_VERTICAL);
         }
         view.setFocusable(true);

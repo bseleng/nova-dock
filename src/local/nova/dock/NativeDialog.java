@@ -15,6 +15,7 @@ import android.widget.TextView;
 /** Shared header actions, sizing and cancellation for application-owned modal windows. */
 final class NativeDialog {
     static final int BG=0xff101719,CARD=0xff182427,TEXT=0xffedf6f3,MUTED=0xffa5bab5,ACCENT=0xff74e3cc;
+    static final int DISABLED_SURFACE=0xff202b2e,DISABLED_FOCUS=0xff2e3b3e,DISABLED_TEXT=0xff9eadaa,DISABLED_ICON=0xff879b95;
     final Activity activity;
     final Dialog dialog;
     final LinearLayout root;

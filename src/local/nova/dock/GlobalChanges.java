@@ -35,6 +35,16 @@ final class GlobalChanges {
         if (next!=null) pending[next.key.ordinal()]=null;
         return next;
     }
+    synchronized Request takeRead() {
+        Request next=null;
+        for (Key key:new Key[]{Key.READ,Key.RUNTIME}) {
+            Request request=pending[key.ordinal()];
+            if (request!=null && (next==null || request.revision<next.revision)) next=request;
+        }
+        if (next!=null) pending[next.key.ordinal()]=null;
+        return next;
+    }
+    synchronized boolean hasReads() { return pending[Key.READ.ordinal()]!=null || pending[Key.RUNTIME.ordinal()]!=null; }
     synchronized boolean current(Request request) { return latest[request.key.ordinal()]==request.revision && completed[request.key.ordinal()]<request.revision; }
     synchronized boolean acknowledged(Key key,long revision) { return completed[key.ordinal()]>=revision; }
     synchronized void complete(Request request) { complete(request,null,""); }
