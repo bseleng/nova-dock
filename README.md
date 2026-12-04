@@ -9,7 +9,7 @@ Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure sc
 
 **[Download APK](https://github.com/bseleng/nova-dock/releases/tag/v0.6.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
-> **Early prototype.** A physical dock/undock cycle has been confirmed by the owner on a real Nova. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
+> **Early prototype.** The owner tested 0.5.0 in a physical dock and reported that everything worked. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
 
 **New in 0.6.0:** an explicit Start / View only choice after stopping, safe resumption of the previous mode, and a distinct amber viewing banner with unavailable controls shown in muted colors. The complete flow supports touch and gamepad input.
 
@@ -218,7 +218,7 @@ Manual-mode checks on 0.4.0 verified that turning automatic switching off preser
 
 Two real reboots then checked manual Docked mode: startup off kept the service stopped until the app was opened; startup on resumed the manual dock profile through `BOOT_COMPLETED`, without opening Nova Dock or attaching an external display. Bypass charging was enabled in the driver. The user's saved profiles, startup choice and original-setting snapshot were preserved.
 
-The 0.5.0 device checks verified the native screen-off switch, refresh overlay, output presets and exact restoration. Separate saved output profiles applied through manual mode changes; active output edits preserved the other nine values. D-pad/A/B and Start/Select navigation, journal scrolling and Clear cancellation, RU/EN/system language, and a 115% font scale passed. Language changes preserved a temporary custom fan setting. The owner deferred the new external-display video-output and frame-pacing check to the next test cycle; 0.5.0 does not claim that check passed.
+The 0.5.0 device checks verified the native screen-off switch, refresh overlay, output presets and exact restoration. Separate saved output profiles applied through manual mode changes; active output edits preserved the other nine values. D-pad/A/B and Start/Select navigation, journal scrolling and Clear cancellation, RU/EN/system language, and a 115% font scale passed. Language changes preserved a temporary custom fan setting. In a subsequent physical dock test of 0.5.0, the owner reported that everything worked.
 
 The main and modal headers passed 68 on-device layout cases in English/Russian at 100%/115% font scales. Window tests verified fixed Close buttons (top right in Log/Settings, centered below other dialogs), the one-row journal statistics, top-window closure, left actions and held/cancelled/orphan button releases. Real Clear/Restore controls received only short, non-destructive input. A separate counter-only dialog verified complete A/touch holds, visible intermediate progress, one-shot completion, fresh presses and cancellation on scrolling, focus/window changes, early release and multitouch. Saved choices and native settings were unchanged after these checks.
 

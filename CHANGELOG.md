@@ -22,7 +22,7 @@
 - Recycle journal rows, show counts and UTF-8 size beside the sort caption, and retain up to 200 complete records / 64 KiB without a cleanup timer.
 - Serialize global controls, preserve original snapshots and roll back failed output changes. Refresh bilingual documentation and real-device screenshots.
 
-The new external-display video-output and frame-pacing check is deferred to the next test cycle; this release does not claim that check passed.
+Owner report (2026-12-04): 0.5.0 was tested in a physical dock, and the owner reported that everything worked.
 
 ## 0.4.0 — 2026-11-25
 
