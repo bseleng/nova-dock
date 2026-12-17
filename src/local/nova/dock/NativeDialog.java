@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 
 /** Shared header actions, sizing and cancellation for application-owned modal windows. */
@@ -23,11 +24,18 @@ final class NativeDialog {
     final Button close;
     private final LinearLayout footer;
     Runnable dismissed;
+    Runnable backAction;
     NativeDialog(Activity activity,int title,View returnFocus) {
         this(activity,title,returnFocus,false);
     }
     NativeDialog(Activity activity,int title,View returnFocus,boolean headerClose) {
-        this.activity=activity; dialog=new Dialog(activity); dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        this.activity=activity;
+        dialog=new Dialog(activity) {
+            @Override public void onBackPressed() {
+                if (backAction==null) super.onBackPressed(); else backAction.run();
+            }
+        };
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         root=column(activity); root.setPadding(dp(activity,18),dp(activity,12),dp(activity,18),dp(activity,16));
         root.setBackground(shape(activity,CARD,22)); root.setClipToOutline(true);
         header=new HeaderBar(activity,activity.getString(title),false,headerClose);
@@ -60,7 +68,8 @@ final class NativeDialog {
         if (footer!=null && footer.getParent()==null) { LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2); params.topMargin=dp(activity,8); root.addView(footer,params); }
         dialog.setContentView(root); dialog.show();
         Window window=dialog.getWindow(); window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)); window.setDimAmount(.65f);
-        sizeWindow(dialog,tall); GamepadControls.attach(dialog,header.left,close,focus==null?close:focus);
+        sizeWindow(dialog,tall);
+        GamepadControls.attach(dialog,header.left,close,focus==null?close:focus,backAction==null?dialog::cancel:backAction);
     }
     static void sizeWindow(Dialog dialog,boolean tall) {
         Window window=dialog.getWindow(); if (window==null) return;
@@ -74,6 +83,14 @@ final class NativeDialog {
     static Button button(android.content.Context c,int label,int id,Runnable click) {
         Button button=new Button(c); button.setText(label); button.setTextColor(TEXT); button.setTextSize(14); button.setAllCaps(false); if (id!=0) button.setId(id);
         GamepadControls.style(button,0xff283a3d,ACCENT,14); button.setOnClickListener(v->click.run()); return button;
+    }
+    static Switch settingsSwitch(android.content.Context c,int label,int id) {
+        Switch control=new Switch(c);
+        control.setId(id); control.setText(label); control.setTextColor(TEXT); control.setTextSize(14);
+        GamepadControls.style(control,0,ACCENT,14);
+        control.setMinHeight(dp(c,44)); control.setMinimumHeight(dp(c,44));
+        control.setPadding(dp(c,10),dp(c,6),dp(c,10),dp(c,6));
+        return control;
     }
     static Button closeButton(android.content.Context context,Runnable click) {
         Button button=new Button(context); styleCloseButton(button,click); return button;

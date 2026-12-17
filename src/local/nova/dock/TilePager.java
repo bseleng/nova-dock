@@ -13,9 +13,9 @@ import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
-/** Drags both tile grids together while their parent handles vertical scrolling. */
+/** Horizontal page gestures and animations, with vertical scrolling left to the content. */
 final class TilePager extends FrameLayout {
-    private final int slop,minFling;
+    private final int slop,minFling,lastPage;
     private final IntSupplier pageSpan;
     private final DoubleConsumer drawPosition;
     private final IntConsumer turn;
@@ -25,15 +25,15 @@ final class TilePager extends FrameLayout {
     private VelocityTracker velocity;
     private ValueAnimator slide;
 
-    TilePager(Context context,IntSupplier pageSpan,DoubleConsumer drawPosition,IntConsumer turn) {
+    TilePager(Context context,int pageCount,IntSupplier pageSpan,DoubleConsumer drawPosition,IntConsumer turn) {
         super(context);
+        lastPage=pageCount-1;
         this.pageSpan=pageSpan;
         this.drawPosition=drawPosition;
         this.turn=turn;
         ViewConfiguration config=ViewConfiguration.get(context);
         slop=config.getScaledTouchSlop();
         minFling=Math.max(config.getScaledMinimumFlingVelocity(),NativeDialog.dp(context,240));
-        setId(R.id.tiles_pager);
         setMotionEventSplittingEnabled(false);
     }
 
@@ -93,7 +93,8 @@ final class TilePager extends FrameLayout {
             velocity=VelocityTracker.obtain();
         }
         velocity.addMovement(event);
-        publish(Math.max(0,Math.min(1,dragStart-travel/Math.max(1,pageSpan.getAsInt()))));
+        int left=Math.max(0,page-1),right=Math.min(lastPage,page+1);
+        publish(Math.max(left,Math.min(right,dragStart-travel/Math.max(1,pageSpan.getAsInt()))));
         return true;
     }
 
@@ -102,8 +103,8 @@ final class TilePager extends FrameLayout {
         velocity.addMovement(event);
         velocity.computeCurrentVelocity(1000);
         float distance=position-page,travel=event.getX()-downX,speed=velocity.getXVelocity();
-        int step=page==0?1:-1;
-        boolean towardsOtherPage=step*travel<0;
+        int step=travel<0?1:-1;
+        boolean towardsOtherPage=travel!=0 && page+step>=0 && page+step<=lastPage;
         boolean fling=Math.abs(travel)>=2*slop && Math.abs(speed)>=minFling
             && step*speed<0;
         endTouch();

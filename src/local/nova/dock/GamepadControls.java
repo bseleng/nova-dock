@@ -38,8 +38,11 @@ final class GamepadControls {
         attach(dialog,header==null?null:header.left,header==null?null:header.right,initialFocus);
     }
     static void attach(Dialog dialog,View left,View start,View initialFocus) {
+        attach(dialog,left,start,initialFocus,dialog::cancel);
+    }
+    static void attach(Dialog dialog,View left,View start,View initialFocus,Runnable back) {
         dialog.setOnKeyListener(null); // Routing lives before native fallback in this window's callback.
-        AnalogScrollWindow.bind(dialog.getWindow(),left,start,dialog::cancel);
+        AnalogScrollWindow.bind(dialog.getWindow(),left,start,back);
         if (dialog instanceof AlertDialog) {
             AlertDialog alert=(AlertDialog)dialog;
             for (int id:new int[]{AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL,AlertDialog.BUTTON_POSITIVE}) {

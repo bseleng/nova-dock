@@ -16,14 +16,12 @@ import java.util.function.BooleanSupplier;
 /** The two upper/left face buttons can swap X/Y, so only their unordered pair matters. */
 final class GamepadVibration {
     private static final long HOLD_MS=800;
-    private static final long[] SIGNAL={0,120,110,320,110,120};
+    private static final long[] SIGNAL={70,120,110,320,110,120};
     private final Activity owner;
     private final Handler main;
     private final BooleanSupplier tileFocused;
-    private final long[] downTime=new long[2];
+    private final VibrationChord chord=new VibrationChord();
     private final Runnable held=this::onHeld;
-    private int buttons,deviceId;
-    private boolean fired;
 
     GamepadVibration(Activity owner,Handler main,BooleanSupplier tileFocused) {
         this.owner=owner;
@@ -40,33 +38,30 @@ final class GamepadVibration {
         if (!event.isFromSource(InputDevice.SOURCE_GAMEPAD)
             && (device==null || !device.supportsSource(InputDevice.SOURCE_GAMEPAD))) return false;
         if (!available()) { reset(); return true; }
-        int source=event.getDeviceId(),mask=1<<index;
-        if (buttons!=0 && source!=deviceId) return true;
+        int source=event.getDeviceId();
+        if (!chord.accepts(source)) {
+            if (InputDevice.getDevice(chord.deviceId())!=null) return true;
+            reset();
+        }
         if (event.isCanceled()) { reset(); return true; }
-        if (event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0 && (buttons&mask)==0) {
-            deviceId=source;
-            downTime[index]=event.getDownTime();
-            buttons|=mask;
-            if (buttons==3 && !fired) main.postDelayed(held,HOLD_MS);
-        } else if (event.getAction()==KeyEvent.ACTION_UP && (buttons&mask)!=0 && downTime[index]==event.getDownTime()) {
-            buttons&=~mask;
+        if (event.getAction()==KeyEvent.ACTION_DOWN && event.getRepeatCount()==0) {
+            if (chord.press(index,source,event.getEventTime())) main.postDelayed(held,HOLD_MS);
+        } else if (event.getAction()==KeyEvent.ACTION_UP && chord.release(index,source,event.getEventTime())) {
             main.removeCallbacks(held);
-            if (buttons==0) reset();
         }
         return true;
     }
 
     void reset() {
         main.removeCallbacks(held);
-        buttons=0;
-        fired=false;
+        chord.reset();
     }
 
     private void onHeld() {
-        if (buttons!=3 || fired || !available()) return;
+        if (!available() || !chord.fire()) return;
+        int deviceId=chord.deviceId();
         InputDevice device=InputDevice.getDevice(deviceId);
         if (deviceId>=0 && (device==null || !device.isEnabled())) { reset(); return; }
-        fired=true;
         pulse(device);
     }
 
@@ -77,7 +72,7 @@ final class GamepadVibration {
     }
 
     void testDevice() {
-        if (available()) pulse(null);
+        if (available()) pulse(GipPad.active());
     }
 
     private void pulse(InputDevice controller) {
@@ -93,7 +88,7 @@ final class GamepadVibration {
             if (system!=null && system.hasVibrator()) system.vibrate(effect);
         }
         // Nova marks its emulated Xbox/Retro controller as external with this vendor/product pair.
-        if (controller==null || !controller.isExternal() || internalNovaPad(controller)) return;
+        if (controller==null || (!controller.isExternal() && !GipPad.matches(controller)) || internalNovaPad(controller)) return;
         if (Build.VERSION.SDK_INT>=31) {
             VibratorManager pad=controller.getVibratorManager();
             if (pad.getVibratorIds().length>0) {

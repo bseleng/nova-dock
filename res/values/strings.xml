@@ -58,7 +58,26 @@
     <string name="tiles_page_previous">Previous page</string>
     <string name="tiles_page_next">Next page</string>
     <string name="action_test_vibration">Test vibration</string>
-    <string name="a11y_test_vibration">Test vibration. Select a vibration tile and hold the upper and left face buttons to test a controller.</string>
+    <string name="hint_select_vibration">Select</string>
+    <string name="a11y_select_vibration">Select a vibration tile to enable the test.</string>
+    <string name="label_usb_rumble">USB rumble</string>
+    <string name="device_8bitdo_wired" translatable="false">8BitDo Ultimate Wired Controller for Xbox</string>
+    <string name="device_8bitdo_title" translatable="false">8BitDo</string>
+    <string name="firmware_8bitdo_wired">Tested firmware 1.70 · December 15, 2023</string>
+    <string name="description_usb_rumble">Android asks for USB access so Nova Dock can work around a driver limitation and send rumble commands directly.</string>
+    <string name="label_remember_usb_access">Remember USB access</string>
+    <string name="description_remember_usb_access">Reconnect the controller and select “Always” in Android.</string>
+    <string name="usb_access_docked_only">USB rumble is available in Docked mode.</string>
+    <string name="usb_access_disconnected">Connect the controller to the dock by USB.</string>
+    <string name="usb_access_needed">Android needs USB access for this controller.</string>
+    <string name="usb_access_requesting">Waiting for your response in Android.</string>
+    <string name="usb_access_denied">USB access declined.</string>
+    <string name="usb_access_request_failed">Couldn’t open the USB permission prompt.</string>
+    <string name="usb_access_granted">USB access granted.</string>
+    <string name="usb_rumble_connection_failed">Couldn’t start USB rumble. Reconnect the controller.</string>
+    <string name="action_request_usb_access">Request USB access</string>
+    <string name="action_retry_usb_access">Request USB access again</string>
+    <string name="a11y_test_vibration">Test vibration. Hold the upper and left face buttons to test a controller.</string>
     <string name="vibration_pad_unavailable">Android did not detect a vibration motor in this controller.</string>
     <string name="error_bluetooth_failed">Bluetooth did not reach the selected state.</string>
     <string name="error_notifications_failed">Do Not Disturb did not reach the selected state.</string>
@@ -93,6 +112,10 @@
     <string name="format_controller">Controller: %1$s</string>
     <string name="format_footer">Nova Dock %1$s · Retroid Pocket Nova</string>
     <string name="dialog_settings_title">Settings</string>
+    <string name="settings_general">General</string>
+    <string name="settings_devices">Devices</string>
+    <string name="settings_page">Settings, page %1$d of %2$d</string>
+    <string name="action_settings_back">Back</string>
     <string name="dialog_language_title">Language</string>
     <string name="dialog_restore_title">Restore original settings?</string>
     <string name="dialog_restore_message">Management will stop. The settings saved before Nova Dock first changed them will be restored.</string>

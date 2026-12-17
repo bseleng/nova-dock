@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 — 2026-12-17
+
+### Русский
+
+- Добавлена вибрация по USB для 8BitDo Ultimate Wired Controller for Xbox (`2DC8:2002`, прошивка 1.70 от 15 декабря 2023). Проверено через док в Nova Dock и ARMSX2 3.0.2 при выключенной вибрации самой Nova.
+- Кнопка теста подсказывает, когда нужно выбрать плитку вибрации. Тест можно повторять, оставаясь на плитке.
+- Страницы настроек листаются так же, как основные плитки. В списке «Устройства» открывается отдельный экран геймпада с фото, прошивкой и настройками вибрации.
+- На экране геймпада можно повторить запрос USB-доступа после отказа и предложить Android запомнить разрешение между подключениями.
+
+### English
+
+- Added USB rumble for the 8BitDo Ultimate Wired Controller for Xbox (`2DC8:2002`, firmware 1.70 from December 15, 2023). Tested through the dock in Nova Dock and ARMSX2 3.0.2 with the Nova's own vibration turned off.
+- The test button prompts you to select the vibration tile. You can run the test again while staying on the tile.
+- Browse Settings the same way as the main tile pages. Open a controller from Devices to see its photo, firmware and rumble settings.
+- Retry a declined USB request on the controller screen or let Android remember access between connections.
+
 ## 0.7.1 — 2026-12-17
 
 ### Русский

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -40,12 +41,13 @@ public final class MainActivity extends Activity {
     private StoppedDialog stopped;
     private boolean resumed;
     private boolean focusSafeNavigation;
+    private boolean reopenDeviceDetails;
     private String startFailure="";
     private final PressGate pagePresses=new PressGate();
     private final GamepadVibration vibrationTest=new GamepadVibration(this,main,this::vibrationTileFocused);
     private TilePager tilePager;
-    private Button previousPage,nextPage,testVibration;
-    private PageIndicator pageIndicator;
+    private Button testVibration;
+    private PageControls tileControls;
     private int tilePage;
     private final Runnable observer=this::refresh;
     private final Runnable refreshLoop=new Runnable() {
@@ -57,6 +59,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        reopenDeviceDetails=state!=null && state.getBoolean("reopen_device_details");
         LinearLayout page=NativeDialog.column(this); page.setBackgroundColor(NativeDialog.BG); page.setPadding(0,dp(12),0,0);
         header=new HeaderBar(this,"nova/dock",true); header.titleView.setId(R.id.title);
         header.setLeftAction(R.string.action_log,R.id.action_log,this::showLog); header.setRightAction(R.string.action_settings,R.id.action_settings,this::showSettings);
@@ -89,7 +92,8 @@ public final class MainActivity extends Activity {
         LinearLayout profiles=new TileSizing.Cards(this);
         dockCard=new ProfileCard(this,true,setting->changeProfile(true,setting),dockOutput); handheldCard=new ProfileCard(this,false,setting->changeProfile(false,setting),handheldOutput);
         profiles.addView(dockCard,new LinearLayout.LayoutParams(0,-2,1)); LinearLayout.LayoutParams handheld=new LinearLayout.LayoutParams(0,-2,1); handheld.leftMargin=dp(12); profiles.addView(handheldCard,handheld);
-        tilePager=new TilePager(this,dockCard::pageSpan,this::positionTilePages,step->turnPage(step,false));
+        tilePager=new TilePager(this,2,dockCard::pageSpan,this::positionTilePages,step->turnPage(step,false));
+        tilePager.setId(R.id.tiles_pager);
         tilePager.addView(profiles,new FrameLayout.LayoutParams(-1,-2));
         root.addView(tilePager,spaced(10));
         permission=NativeDialog.text(this,getString(R.string.access_unavailable),12,0xfff4aaa9); permission.setOnClickListener(v->showAccess()); GamepadControls.style(permission,0,NativeDialog.ACCENT,14); permission.setVisibility(View.GONE); root.addView(permission,spaced(8));
@@ -112,15 +116,9 @@ public final class MainActivity extends Activity {
         TextView versionLabel=NativeDialog.text(this,version,10,NativeDialog.MUTED);
         versionLabel.setContentDescription(getString(R.string.format_footer,version));
         bar.addView(versionLabel,new FrameLayout.LayoutParams(-2,-2,Gravity.LEFT|Gravity.CENTER_VERTICAL));
-        LinearLayout navigation=new LinearLayout(this);
-        navigation.setGravity(Gravity.CENTER);
-        previousPage=pageKey("L1",R.id.tiles_page_previous,R.string.tiles_page_previous,-1);
-        nextPage=pageKey("R1",R.id.tiles_page_next,R.string.tiles_page_next,1);
-        pageIndicator=new PageIndicator(this);
-        navigation.addView(previousPage,new LinearLayout.LayoutParams(-2,-2));
-        navigation.addView(pageIndicator,new LinearLayout.LayoutParams(dp(54),dp(24)));
-        navigation.addView(nextPage,new LinearLayout.LayoutParams(-2,-2));
-        bar.addView(navigation,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        tileControls=new PageControls(this,2,R.id.tiles_page_previous,R.id.tiles_page_indicator,R.id.tiles_page_next,
+            step->turnPage(step,!tilePager.isInTouchMode()));
+        bar.addView(tileControls,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
 
         testVibration=NativeDialog.button(this,R.string.action_test_vibration,R.id.test_vibration,vibrationTest::testDevice);
         NativeDialog.compactButton(testVibration);
@@ -128,31 +126,14 @@ public final class MainActivity extends Activity {
         testVibration.setMinimumHeight(dp(40));
         testVibration.setFocusable(false);
         testVibration.setOnTouchListener(null);
-        HeaderBar.setKeyIcon(testVibration,R.drawable.ic_key_vibration);
-        testVibration.getCompoundDrawables()[0].setTintList(testVibration.getTextColors());
-        testVibration.setContentDescription(getString(R.string.a11y_test_vibration));
         bar.addView(testVibration,new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.CENTER_VERTICAL));
         return bar;
-    }
-
-    private Button pageKey(String key,int id,int description,int step) {
-        Button button=NativeDialog.button(this,description,id,()->turnPage(step,!tilePager.isInTouchMode()));
-        NativeDialog.compactButton(button);
-        button.setMinimumWidth(dp(44));
-        button.setMinWidth(dp(44));
-        button.setMinimumHeight(dp(36));
-        button.setMinHeight(dp(36));
-        button.setText(key);
-        button.setContentDescription(getString(description)+" · "+key);
-        return button;
     }
 
     private void renderTilePage(boolean animate) {
         dockCard.selectPage(tilePage);
         handheldCard.selectPage(tilePage);
-        previousPage.setEnabled(tilePage>0);
-        nextPage.setEnabled(tilePage<1);
-        pageIndicator.setContentDescription(getString(R.string.tiles_page,tilePage+1,2));
+        tileControls.select(tilePage,R.string.tiles_page);
         testVibration.setVisibility(tilePage==1?View.VISIBLE:View.INVISIBLE);
         tilePager.show(tilePage,animate);
         refreshVibrationTest();
@@ -162,7 +143,7 @@ public final class MainActivity extends Activity {
         float progress=(float)position;
         dockCard.positionPages(progress);
         handheldCard.positionPages(progress);
-        pageIndicator.position(progress);
+        tileControls.position(progress);
     }
 
     private boolean vibrationTileFocused() {
@@ -173,6 +154,16 @@ public final class MainActivity extends Activity {
 
     private void refreshVibrationTest() {
         if (testVibration==null) return;
+        boolean selected=vibrationTileFocused();
+        int label=selected?R.string.action_test_vibration:R.string.hint_select_vibration;
+        if (!getString(label).contentEquals(testVibration.getText())) {
+            testVibration.setText(label);
+            HeaderBar.setKeyIcon(testVibration,selected?R.drawable.ic_key_vibration:R.drawable.ic_device_vibration);
+            Drawable icon=testVibration.getCompoundDrawables()[0];
+            icon.setTintList(testVibration.getTextColors());
+            if (!selected) testVibration.setCompoundDrawables(null,null,icon,null);
+            testVibration.setContentDescription(getString(selected?R.string.a11y_test_vibration:R.string.a11y_select_vibration));
+        }
         boolean available=vibrationTest.available();
         testVibration.setEnabled(available);
         if (!available) vibrationTest.reset();
@@ -193,7 +184,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
-        if (previousPage==null) return super.dispatchKeyEvent(event);
+        if (tileControls==null) return super.dispatchKeyEvent(event);
         int key=event.getKeyCode();
         if (key==KeyEvent.KEYCODE_BUTTON_L1 || key==KeyEvent.KEYCODE_BUTTON_R1) {
             boolean gamepad=event.isFromSource(InputDevice.SOURCE_GAMEPAD)
@@ -211,6 +202,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt("tile_page",tilePage);
+        state.putBoolean("reopen_device_details",reopenDeviceDetails || settings!=null && settings.deviceDetailsVisible());
     }
     private void showSettings() {
         if (settings!=null && settings.panel.dialog.isShowing()) return;
@@ -367,9 +359,17 @@ public final class MainActivity extends Activity {
         if (UiPolicy.editable(this)) DockService.start(this,null);
         if (Store.managed(this)) DockService.refresh(this); else DockService.refreshReadOnly(this,true);
         main.post(refreshLoop); refresh(); focusReadOnlyNavigation();
+        if (reopenDeviceDetails) {
+            reopenDeviceDetails=false;
+            if (UiPolicy.editable(this) || Store.viewOnlyAcknowledged(this)) {
+                showSettings();
+                settings.showDeviceDetails();
+            }
+        }
     }
     @Override public void onPause() {
         resumed=false; focusSafeNavigation=false;
+        reopenDeviceDetails=settings!=null && settings.deviceDetailsVisible();
         pagePresses.reset();
         vibrationTest.reset();
         GamepadControls.stop(this);

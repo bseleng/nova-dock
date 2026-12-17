@@ -7,11 +7,11 @@
 
 Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure screen refresh rate, Retroid video output, cooling, performance, controller layout and bypass charging in one native Android app. Use touch or a gamepad, with English, Russian and system-language selection.
 
-**[Download 0.7.1](https://github.com/bseleng/nova-dock/releases/tag/v0.7.1)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
+**[Download 0.8.0](https://github.com/bseleng/nova-dock/releases/tag/v0.8.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
 > **Early prototype.** The owner tested 0.5.0 in a physical dock and reported that everything worked. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
 
-**New in 0.7.0.** Control device vibration, Bluetooth, Do Not Disturb, and L2/R2 mode from a second page of tiles. Swipe or press L1/R1 to move between pages, test vibration from its tile, and check GitHub for updates in Settings.
+**New in 0.8.0.** Use rumble on the wired 8BitDo Ultimate for Xbox while the Nova's motor is off. Swipe or press L1/R1 to browse Settings and open the new Devices page.
 
 ## Default profiles
 
@@ -61,7 +61,7 @@ Swipe across the cards, press **L1 / R1**, or tap the page buttons. The tiles an
 
 The notifications tile uses Android's Do Not Disturb priority mode and the system's configured exceptions. The trigger mode tile shows **L2/R2** next to the stock icon and cycles through Retroid's Analog, Digital and Both settings.
 
-Focus a vibration tile on page two, then hold the upper and left face buttons (**X + Y** in either lettering layout) together for about a second. The test plays three pulses, short–long–short, through the console motor and the controller that sent the combination if Android exposes its motor. To test the console by touch, hold a vibration tile to select it without changing its value, then tap **Test vibration**. The console test follows the live Android setting.
+Focus a vibration tile on page two, then hold the upper and left face buttons (**X + Y** in either lettering layout) together for about a second. Each hold plays three pulses through the console and a compatible controller. Release both buttons to repeat the test on the same tile. For touch, hold a vibration tile to select it, then tap **Test vibration**. The console's motor follows the live Android setting.
 
 ### Temporary changes from the system quick panel
 
@@ -73,7 +73,7 @@ An app tile saves its chosen value and applies that setting immediately, preserv
 
 Use the **D-pad or left stick** to move the visible focus, **A** to activate the selected tile or action, and **B** to go back or close a dialog. On the main screen, **Start** opens Settings on the right and **Select** opens Log on the left. The pinned header marks these physical buttons with a Play triangle and a square. In dialogs, **Start** closes only the top window; **Select** runs its visible left header action, if any. The **right stick** scrolls smoothly without moving focus or selecting a value; its deflection controls scrolling speed. Focused controls have a bright rounded outline, and the screen scrolls to the selected control.
 
-Log, Settings, and Updates keep **Close** at the top right. Start or B closes the current window from any focused control. Apply/Save and Close appear at the bottom of the output editor.
+Log, Settings, and Updates keep **Close** at the top right. In a controller's settings, **B** or the left **Back** action returns to Devices, and **Start** closes Settings. Apply/Save and Close appear at the bottom of the output editor.
 
 Clearing the journal and restoring original settings require a continuous **1.5-second hold** on the action button, using A or touch. **Clear** and **Restore** are square-marked actions at the top left of Log and Settings. Select only focuses them. A separate **Hold** hint with a filled-circle A icon appears below the button only while it has focus; reserved space keeps the next block still. The button fills while held. Releasing early, scrolling, moving focus or leaving the window resets progress; no additional confirmation window opens.
 
@@ -81,13 +81,15 @@ The Log button opens an event list with single-line timestamps and colored statu
 
 ## Screenshots
 
-Captured on Retroid Pocket Nova running **0.7.0** at 1280 × 960 and 115% system font size. The Russian guide shows the same screens in Russian.
+Captured on Retroid Pocket Nova at 1280 × 960. The Settings and Devices screens show the 0.8.0 interface. Earlier captures show 0.7.0. The Russian guide shows the same screens in Russian.
 
 | [Profile settings](docs/images/overview.png) | [Second page and vibration test](docs/images/profiles-page-two.png) |
 |---|---|
 | <img src="docs/images/overview.png" width="420" alt="Docked and Handheld cards with two pages of tiles"> | <img src="docs/images/profiles-page-two.png" width="420" alt="Vibration, Bluetooth, Do Not Disturb, and L2/R2 tiles with Test vibration available"> |
-| [Settings](docs/images/settings.png) | [Updates and older versions](docs/images/updates.png) |
-| <img src="docs/images/settings.png" width="420" alt="Settings with Check for updates selected"> | <img src="docs/images/updates.png" width="420" alt="GitHub release notes and the option to save an older APK for rollback"> |
+| [Settings](docs/images/settings-08.png) | [Updates and older versions](docs/images/updates.png) |
+| <img src="docs/images/settings-08.png" width="420" alt="General Settings with L1/R1 page controls"> | <img src="docs/images/updates.png" width="420" alt="GitHub release notes and the option to save an older APK for rollback"> |
+| [Devices](docs/images/devices-08.png) | [8BitDo settings](docs/images/8bitdo-08.png) |
+| <img src="docs/images/devices-08.png" width="420" alt="Devices page with the wired 8BitDo selected"> | <img src="docs/images/8bitdo-08.png" width="420" alt="8BitDo firmware, USB rumble and remember-access controls"> |
 | [Stopped management](docs/images/stopped.png) | [View only](docs/images/view-only.png) |
 | <img src="docs/images/stopped.png" width="420" alt="Dimmed app with View only and Start choices"> | <img src="docs/images/view-only.png" width="420" alt="Amber viewing banner with an inset Start button and muted unavailable profile tiles"> |
 | [Controller and bypass charging](docs/images/profiles.png) | [Log](docs/images/journal.png) |
@@ -99,7 +101,7 @@ Manual mode selection appears below the header when automatic switching is off.
 
 ## Settings and language
 
-The header keeps **nova/dock** centered, with Log on the left and Settings on the right. Settings contains four switches:
+The header keeps **nova/dock** centered, with Log on the left and Settings on the right. Swipe, tap the page buttons or press **L1 / R1** to move between General and Devices. General contains four switches.
 
 - **Switch modes automatically.** Apply docked or handheld profiles when the physical video connection changes.
 - **Start on boot.** Resume the last active automatic or manual session after Android starts; enabled by default.
@@ -108,9 +110,17 @@ The header keeps **nova/dock** centered, with Log on the left and Settings on th
 
 Choose **System default**, **Русский** or **English**. The app uses Android 13's native per-app language support, including dialogs and notifications. Changing language preserves the active session and temporary settings.
 
+### Wired 8BitDo rumble
+
+Open **Settings → Devices → 8BitDo Ultimate Wired Controller for Xbox**. In Docked mode, **USB rumble** sends vibration to the wired controller even with the Nova's built-in motor off. Connect the controller to the dock by USB and allow access when Android asks. If you decline, you can request access again on the controller screen.
+
+To keep access between connections, turn on **Remember USB access**, reconnect the controller and select **Always** in Android's prompt. The controller screen shows the tested firmware version and its release date. [Android USB host permissions](https://developer.android.com/develop/connectivity/usb/host#obtain-permission)
+
+Verified with the **8BitDo Ultimate Wired Controller for Xbox** (`2DC8:2002`, firmware **1.70**, released December 15, 2023) on Nova firmware `RPN_V1.0.0.436`. The owner confirmed repeated vibration tests and rumble in **ARMSX2 3.0.2**, including after reconnecting with remembered USB access. [8BitDo product image](https://www.8bitdo.com/images/2022/wired-controller-xbox/slide-white.png)
+
 ### Updates in 0.7.0
 
-Open **Settings → Check for updates** to browse the five newest versions with APKs from GitHub Releases. Press **L1 / R1** or tap the page buttons to read changes in the app’s current language. The catalog is available in **View only**.
+Open **Settings → General → Check for updates** to browse the five newest versions with APKs from GitHub Releases. Press **L1 / R1** or tap the page buttons to read changes in the app’s current language. The catalog is available in **View only**.
 
 An update opens the Android installer for confirmation. Android may ask you to allow installs from Nova Dock.
 
@@ -142,7 +152,7 @@ Nova Dock reads the system configuration directly. Retroid's own menu keeps its 
 
 ## Getting started
 
-1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.7.1).
+1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.8.0).
 2. Open **Nova Dock** and choose **Start** to enable management, then adjust the profile tiles. A new installation starts automatic switching; an existing installation resumes its remembered mode. Choose **View only** to browse without changing profiles or device settings.
 3. Allow notifications so the current profile and stop action remain accessible.
 4. Connect or disconnect your external display. Allow about **5 seconds** for the connection to settle and the profile to apply.
@@ -260,7 +270,7 @@ Long-term background survival, objective TV frame-pacing measurements and each e
 
 ## Build
 
-Requires **Python 3.9+**, **JDK 17**, **Android SDK Platform 35** and **Build Tools 35.0.0**. macOS and Linux are supported. No Gradle or third-party libraries are used.
+Requires **Python 3.9+**, **JDK 17**, **Android SDK Platform 35**, **Build Tools 35.0.0** and **Android NDK 28.2.13676358** for the arm64 USB rumble library. macOS and Linux are supported. No Gradle or third-party libraries are used.
 
 ```sh
 git clone https://github.com/bseleng/nova-dock.git
@@ -268,7 +278,7 @@ cd nova-dock
 python3 build.py
 ```
 
-Output: `dist/Nova-Dock-0.7.1.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
+The build produces `dist/Nova-Dock-0.8.0.apk`, verifies its signature and runs thirteen test suites, including the USB controller protocol and repeated X + Y vibration tests.
 
 Check all twelve tile layouts on a connected device, including RU/EN, 100/115% font sizes and short/long labels:
 
@@ -278,7 +288,7 @@ python3 tools/check_tiles.py --serial DEVICE_SERIAL
 
 The check uses isolated resource configurations and reopens the app afterward.
 
-Optional variables: `ANDROID_SDK_ROOT` / `ANDROID_HOME`, `NOVA_JAVA_HOME` / `JAVA_HOME`, `NOVA_BUILD_DIR`, `NOVA_APK_PATH`.
+Optional variables include `ANDROID_SDK_ROOT` / `ANDROID_HOME`, `NOVA_JAVA_HOME` / `JAVA_HOME`, `NOVA_NDK_ROOT`, `NOVA_BUILD_DIR` and `NOVA_APK_PATH`.
 
 A local development signing key is created under `keys/` and excluded from Git. Keep it to sign future compatible updates. Builds signed with a different key cannot update an existing installation. Published APKs use the maintainer's retained local key; CI only checks that the project builds.
 

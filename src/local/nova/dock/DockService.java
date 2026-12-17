@@ -54,6 +54,7 @@ public final class DockService extends Service {
     private Handler worker;
     private Retroid retroid;
     private GlobalSettings globalSettings;
+    private GipBridge gipBridge;
     private volatile long stoppingRevision;
     private volatile boolean globalWorking;
     private volatile boolean destroyed;
@@ -154,6 +155,38 @@ public final class DockService extends Service {
     }
     static void restore(Context c) {
         start(c,RESTORE);
+    }
+    static void usbRumble(Context c,boolean enabled) {
+        requireManaged(c);
+        GipBridge.enable(c,enabled);
+        DockService service=liveService;
+        if (service!=null) service.refreshUsbRumble();
+    }
+    static GipBridge.Access usbRumbleAccess() {
+        DockService service=liveService;
+        return service==null || service.gipBridge==null?GipBridge.Access.INACTIVE:service.gipBridge.access();
+    }
+    static void requestUsbRumblePermission(Context c) {
+        requireManaged(c);
+        DockService service=liveService;
+        if (service!=null && service.gipBridge!=null && service.usbRumbleActive()) service.gipBridge.requestAccess();
+    }
+    static void rememberUsbRumbleAccess(Context c,boolean remember) {
+        requireManaged(c);
+        GipBridge.rememberAccess(c,remember);
+        recheckUsbRumble();
+    }
+    static void recheckUsbRumble() {
+        DockService service=liveService;
+        if (service!=null && service.gipBridge!=null && service.usbRumbleActive()) service.gipBridge.recheck();
+    }
+    private boolean usbRumbleActive() {
+        return !destroyed && running && Store.managed(this) && Boolean.TRUE.equals(applied) && GipBridge.enabled(this);
+    }
+    private void refreshUsbRumble() {
+        if (gipBridge!=null) main.post(()->{
+            if (!destroyed) gipBridge.setActive(usbRumbleActive());
+        });
     }
     static synchronized GlobalChanges.Request global(Context c,GlobalChanges.Key key,boolean value,OutputMode.Choice output) {
         boolean read=key==GlobalChanges.Key.READ || key==GlobalChanges.Key.RUNTIME;
@@ -262,6 +295,7 @@ public final class DockService extends Service {
         startForeground(1, notification(getString(isStopping()?R.string.status_stopping_control:isStarting()?R.string.status_starting_control:Store.enabled(this)?R.string.status_checking:R.string.status_manual)));
         thread = new HandlerThread("NovaDock"); thread.start();
         worker = new Handler(thread.getLooper());
+        if (GipPad.AVAILABLE) gipBridge=new GipBridge(this,DockService::changed);
         getSystemService(DisplayManager.class).registerDisplayListener(listener, worker);
         IntentFilter filter = new IntentFilter();
         filter.addAction("com.ro.action.HDMI_OR_DP_STATUS_CHANGED");
@@ -291,6 +325,7 @@ public final class DockService extends Service {
             stoppingRevision=stopRevision;
             Store.stop(this);
             running = false;
+            if (gipBridge!=null) gipBridge.setActive(false);
             stopObserving();
             changes.cancelAll();
             globals.cancelThrough(intent.getLongExtra("global_cutoff",globals.revision()));
@@ -591,6 +626,7 @@ public final class DockService extends Service {
         }
         snapshot=new ViewSnapshot(runtime,globalSnapshot,supported,permitted,globalError);
         snapshotRevision=controls.latest();
+        refreshUsbRumble();
         if (readGlobals) fullReadAt=SystemClock.elapsedRealtime();
         return readGlobals?globalError:null;
     }
@@ -631,6 +667,7 @@ public final class DockService extends Service {
         if (liveService==this) liveService=null;
         running = false;
         observing=false;
+        if (gipBridge!=null) gipBridge.close();
         changes.cancelAll();
         getSystemService(DisplayManager.class).unregisterDisplayListener(listener);
         unregisterReceiver(receiver);

@@ -3,6 +3,11 @@
     <item name="manual_docked" type="id"/><item name="manual_handheld" type="id"/>
     <item name="toggle_automatic" type="id"/><item name="toggle_start_on_boot" type="id"/>
     <item name="toggle_screen_off" type="id"/><item name="toggle_show_refresh" type="id"/>
+    <item name="toggle_usb_rumble" type="id"/>
+    <item name="settings_page_previous" type="id"/><item name="settings_page_next" type="id"/><item name="settings_page_indicator" type="id"/>
+    <item name="device_8bitdo" type="id"/><item name="device_details" type="id"/><item name="device_details_back" type="id"/>
+    <item name="toggle_remember_usb_access" type="id"/>
+    <item name="status_usb_rumble" type="id"/><item name="action_retry_usb_access" type="id"/>
     <item name="language" type="id"/><item name="output_mode" type="id"/><item name="output_aspect" type="id"/>
     <item name="dock_output" type="id"/><item name="handheld_output" type="id"/>
     <item name="action_clear_log" type="id"/><item name="action_close_dialog" type="id"/><item name="journal_list" type="id"/>
