@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.1 — 2026-12-17
+
+### Русский
+
+- USB-вибрация 8BitDo выключена по умолчанию. Включите её на экране геймпада в разделе «Устройства».
+- Выберите «Всегда» в первом запросе Android, чтобы сохранить USB-доступ между подключениями.
+- Проверено в ARMSX2 с 8BitDo Ultimate Wired Controller for Xbox на прошивке 1.70.
+
+### English
+
+- 8BitDo USB rumble is off by default. Turn it on from the controller screen in Devices.
+- Choose “Always” in the first Android prompt to keep USB access between connections.
+- Verified in ARMSX2 with the 8BitDo Ultimate Wired Controller for Xbox on firmware 1.70.
+
 ## 0.8.0 — 2026-12-17
 
 ### Русский

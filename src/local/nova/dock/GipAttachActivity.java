@@ -8,7 +8,7 @@ import android.os.Bundle;
 public final class GipAttachActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(getIntent().getAction()) && GipBridge.rememberAccess(this)) {
+        if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(getIntent().getAction()) && GipBridge.enabled(this)) {
             DockService.recheckUsbRumble();
         }
         finish();

@@ -61,9 +61,7 @@
     <string name="a11y_select_vibration">Выберите плитку вибрации, чтобы запустить тест.</string>
     <string name="label_usb_rumble">Вибрация по USB</string>
     <string name="firmware_8bitdo_wired">Проверенная прошивка 1.70 · 15 декабря 2023</string>
-    <string name="description_usb_rumble">Android запрашивает USB-доступ, чтобы Nova Dock мог передавать геймпаду команды вибрации в обход драйвера.</string>
-    <string name="label_remember_usb_access">Запоминать доступ к USB</string>
-    <string name="description_remember_usb_access">Переподключите геймпад и выберите «Всегда» в окне Android.</string>
+    <string name="description_usb_rumble">Включите вибрацию по USB, чтобы Nova Dock мог передавать команды напрямую геймпаду. Выберите «Всегда» в окне Android, чтобы сохранить доступ между подключениями.</string>
     <string name="usb_access_docked_only">Вибрация по USB доступна в режиме «В доке».</string>
     <string name="usb_access_disconnected">Подключите геймпад к доку по USB.</string>
     <string name="usb_access_needed">Для этого геймпада нужен доступ к USB.</string>

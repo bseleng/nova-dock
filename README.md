@@ -7,11 +7,11 @@
 
 Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure screen refresh rate, Retroid video output, cooling, performance, controller layout and bypass charging in one native Android app. Use touch or a gamepad, with English, Russian and system-language selection.
 
-**[Download 0.8.0](https://github.com/bseleng/nova-dock/releases/tag/v0.8.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
+**[Download 0.8.1](https://github.com/bseleng/nova-dock/releases/tag/v0.8.1)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
 > **Early prototype.** The owner tested 0.5.0 in a physical dock and reported that everything worked. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
 
-**New in 0.8.0.** Use rumble on the wired 8BitDo Ultimate for Xbox while the Nova's motor is off. Swipe or press L1/R1 to browse Settings and open the new Devices page.
+**New in 0.8.1.** Wired 8BitDo rumble starts off. Turn it on in Devices and choose **Always** in Android's USB prompt to keep access between connections.
 
 ## Default profiles
 
@@ -81,7 +81,7 @@ The Log button opens an event list with single-line timestamps and colored statu
 
 ## Screenshots
 
-Captured on Retroid Pocket Nova at 1280 × 960. The Settings and Devices screens show the 0.8.0 interface. Earlier captures show 0.7.0. The Russian guide shows the same screens in Russian.
+Captured on Retroid Pocket Nova at 1280 × 960. The 8BitDo settings capture shows 0.8.1. The Russian guide shows the same screens in Russian.
 
 | [Profile settings](docs/images/overview.png) | [Second page and vibration test](docs/images/profiles-page-two.png) |
 |---|---|
@@ -89,7 +89,7 @@ Captured on Retroid Pocket Nova at 1280 × 960. The Settings and Devices screens
 | [Settings](docs/images/settings-08.png) | [Updates and older versions](docs/images/updates.png) |
 | <img src="docs/images/settings-08.png" width="420" alt="General Settings with L1/R1 page controls"> | <img src="docs/images/updates.png" width="420" alt="GitHub release notes and the option to save an older APK for rollback"> |
 | [Devices](docs/images/devices-08.png) | [8BitDo settings](docs/images/8bitdo-08.png) |
-| <img src="docs/images/devices-08.png" width="420" alt="Devices page with the wired 8BitDo selected"> | <img src="docs/images/8bitdo-08.png" width="420" alt="8BitDo firmware, USB rumble and remember-access controls"> |
+| <img src="docs/images/devices-08.png" width="420" alt="Devices page with the wired 8BitDo selected"> | <img src="docs/images/8bitdo-08.png" width="420" alt="8BitDo firmware, USB rumble switch and Android permission instructions"> |
 | [Stopped management](docs/images/stopped.png) | [View only](docs/images/view-only.png) |
 | <img src="docs/images/stopped.png" width="420" alt="Dimmed app with View only and Start choices"> | <img src="docs/images/view-only.png" width="420" alt="Amber viewing banner with an inset Start button and muted unavailable profile tiles"> |
 | [Controller and bypass charging](docs/images/profiles.png) | [Log](docs/images/journal.png) |
@@ -112,9 +112,9 @@ Choose **System default**, **Русский** or **English**. The app uses Andro
 
 ### Wired 8BitDo rumble
 
-Open **Settings → Devices → 8BitDo Ultimate Wired Controller for Xbox**. In Docked mode, **USB rumble** sends vibration to the wired controller even with the Nova's built-in motor off. Connect the controller to the dock by USB and allow access when Android asks. If you decline, you can request access again on the controller screen.
+With the **Docked** profile active, connect the controller to the dock by USB. Open **Settings → Devices → 8BitDo Ultimate Wired Controller for Xbox** and turn on **USB rumble**. It starts off on a fresh setup. In Docked mode it can drive the controller's rumble with the Nova's built-in motor off.
 
-To keep access between connections, turn on **Remember USB access**, reconnect the controller and select **Always** in Android's prompt. The controller screen shows the tested firmware version and its release date. [Android USB host permissions](https://developer.android.com/develop/connectivity/usb/host#obtain-permission)
+Select **Always** in Android's USB permission prompt to keep access between connections. If you decline, you can request access again from the controller screen. The same screen shows the tested firmware version and its release date. [Android USB host permissions](https://developer.android.com/develop/connectivity/usb/host#obtain-permission)
 
 Verified with the **8BitDo Ultimate Wired Controller for Xbox** (`2DC8:2002`, firmware **1.70**, released December 15, 2023) on Nova firmware `RPN_V1.0.0.436`. The owner confirmed repeated vibration tests and rumble in **ARMSX2 3.0.2**, including after reconnecting with remembered USB access. [8BitDo product image](https://www.8bitdo.com/images/2022/wired-controller-xbox/slide-white.png)
 
@@ -152,7 +152,7 @@ Nova Dock reads the system configuration directly. Retroid's own menu keeps its 
 
 ## Getting started
 
-1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.8.0).
+1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.8.1).
 2. Open **Nova Dock** and choose **Start** to enable management, then adjust the profile tiles. A new installation starts automatic switching; an existing installation resumes its remembered mode. Choose **View only** to browse without changing profiles or device settings.
 3. Allow notifications so the current profile and stop action remain accessible.
 4. Connect or disconnect your external display. Allow about **5 seconds** for the connection to settle and the profile to apply.
@@ -278,7 +278,7 @@ cd nova-dock
 python3 build.py
 ```
 
-The build produces `dist/Nova-Dock-0.8.0.apk`, verifies its signature and runs thirteen test suites, including the USB controller protocol and repeated X + Y vibration tests.
+The build produces `dist/Nova-Dock-0.8.1.apk`, verifies its signature and runs thirteen test suites, including the USB controller protocol and repeated X + Y vibration tests.
 
 Check all twelve tile layouts on a connected device, including RU/EN, 100/115% font sizes and short/long labels:
 

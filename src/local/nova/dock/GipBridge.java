@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
@@ -21,7 +22,7 @@ final class GipBridge implements AutoCloseable {
     private static final String USB_PERMISSION = "local.nova.dock.GIP_USB_PERMISSION";
     private static final String REQUEST_TOKEN = "request_token";
     private static final String PREFERENCE = "usb_rumble_test";
-    private static final String REMEMBER_ACCESS = "usb_rumble_remember_access";
+    private static final String LEGACY_REMEMBER_ACCESS = "usb_rumble_remember_access";
 
     enum Access {
         INACTIVE(R.string.usb_access_docked_only),
@@ -67,7 +68,7 @@ final class GipBridge implements AutoCloseable {
                     if (session != null && name.equals(session.target.device.getDeviceName())) session.stop();
                 }
             }
-            reconcile(false);
+            reconcile();
         }
     };
 
@@ -75,7 +76,7 @@ final class GipBridge implements AutoCloseable {
         context = owner.getApplicationContext();
         this.changed = changed;
         usb = context.getSystemService(UsbManager.class);
-        if (enabled(context) && rememberAccess(context)) setAttachmentHandler(context, true);
+        setAttachmentHandler(context, enabled(context));
         IntentFilter filter = new IntentFilter(USB_PERMISSION);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
@@ -84,21 +85,13 @@ final class GipBridge implements AutoCloseable {
     }
 
     static boolean enabled(Context context) {
-        return GipPad.AVAILABLE && Store.prefs(context).getBoolean(PREFERENCE, true);
+        SharedPreferences preferences = Store.prefs(context);
+        return GipPad.AVAILABLE && preferences.getBoolean(PREFERENCE, preferences.getBoolean(LEGACY_REMEMBER_ACCESS, false));
     }
 
     static void enable(Context context, boolean enabled) {
-        setAttachmentHandler(context,enabled && rememberAccess(context));
+        setAttachmentHandler(context,enabled);
         Store.prefs(context).edit().putBoolean(PREFERENCE, enabled).apply();
-    }
-
-    static boolean rememberAccess(Context context) {
-        return GipPad.AVAILABLE && Store.prefs(context).getBoolean(REMEMBER_ACCESS, false);
-    }
-
-    static void rememberAccess(Context context, boolean remember) {
-        setAttachmentHandler(context,remember && enabled(context));
-        Store.prefs(context).edit().putBoolean(REMEMBER_ACCESS, remember).apply();
     }
 
     private static void setAttachmentHandler(Context context, boolean enabled) {
@@ -118,16 +111,36 @@ final class GipBridge implements AutoCloseable {
             failedDevice = null;
             if (session != null) session.stop();
             setAccess(Access.INACTIVE);
-        } else reconcile(false);
+        } else reconcile();
+    }
+
+    void disableAccess() {
+        forgetPrompt();
+        setActive(false);
+        setAccess(Access.INACTIVE);
     }
 
     Access access() { return access; }
 
-    void requestAccess() {
-        if (access.canRequest()) reconcile(true);
+    UsbDevice attachedController() {
+        if (closed || usb == null) return null;
+        GipUsbSession.Target target = findTarget(usb.getDeviceList());
+        return target == null ? null : target.device;
     }
 
-    void recheck() { reconcile(false); }
+    void requestAccess() {
+        if (access.canRequest()) requestAccess(attachedController());
+    }
+
+    void requestAccess(UsbDevice attached) {
+        if (attached == null || closed || usb == null || !enabled(context) || pendingPermission != null) return;
+        UsbDevice current = usb.getDeviceList().get(attached.getDeviceName());
+        if (current == null || GipUsbSession.Target.find(current) == null) return;
+        if (usb.hasPermission(current)) reconcile();
+        else requestPermission(current);
+    }
+
+    void recheck() { reconcile(); }
 
     private void setAccess(Access next) {
         if (access == next) return;
@@ -135,22 +148,20 @@ final class GipBridge implements AutoCloseable {
         changed.run();
     }
 
-    private void reconcile(boolean retryPermission) {
-        if (!active || closed || usb == null) return;
+    private void reconcile() {
+        if (closed || usb == null) return;
         Map<String, UsbDevice> devices = usb.getDeviceList();
         if (promptedDevice != null && !devices.containsKey(promptedDevice)) forgetPrompt();
+        if (!active) {
+            setAccess(pendingPermission == null ? Access.INACTIVE : Access.REQUESTING);
+            return;
+        }
         if (session != null) {
             if (!devices.containsKey(session.target.device.getDeviceName())) session.stop();
             return;
         }
 
-        GipUsbSession.Target target = promptedDevice == null ? null : GipUsbSession.Target.find(devices.get(promptedDevice));
-        if (target == null) {
-            for (UsbDevice device : devices.values()) {
-                target = GipUsbSession.Target.find(device);
-                if (target != null) break;
-            }
-        }
+        GipUsbSession.Target target = findTarget(devices);
         if (target == null) {
             failedDevice = null;
             setAccess(Access.DISCONNECTED);
@@ -164,7 +175,6 @@ final class GipBridge implements AutoCloseable {
         }
         if (!usb.hasPermission(target.device)) {
             if (pendingPermission != null) setAccess(Access.REQUESTING);
-            else if (retryPermission || (!name.equals(promptedDevice) && !rememberAccess(context))) requestPermission(target.device);
             else setAccess(name.equals(promptedDevice) ? permissionResult : Access.NEEDS_PERMISSION);
             return;
         }
@@ -172,6 +182,19 @@ final class GipBridge implements AutoCloseable {
         session = new GipUsbSession(usb, target, finished -> main.post(() -> ended(finished)));
         setAccess(Access.GRANTED);
         session.start();
+    }
+
+    private GipUsbSession.Target findTarget(Map<String, UsbDevice> devices) {
+        UsbDevice previous = promptedDevice == null ? null : devices.get(promptedDevice);
+        if (previous != null) {
+            GipUsbSession.Target target = GipUsbSession.Target.find(previous);
+            if (target != null) return target;
+        }
+        for (UsbDevice device : devices.values()) {
+            GipUsbSession.Target target = GipUsbSession.Target.find(device);
+            if (target != null) return target;
+        }
+        return null;
     }
 
     private void requestPermission(UsbDevice device) {
@@ -207,7 +230,7 @@ final class GipBridge implements AutoCloseable {
         if (session != finished) return;
         session = null;
         if (!finished.wasStopped()) failedDevice = finished.target.device.getDeviceName();
-        reconcile(false);
+        reconcile();
     }
 
     @Override public void close() {

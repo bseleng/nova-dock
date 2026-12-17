@@ -16,9 +16,9 @@ import android.widget.Toast;
 final class ControllerSettings extends ScrollView {
     private final MainActivity owner;
     private final Runnable changed;
-    private final Switch usbRumble,remember;
+    private final Switch usbRumble;
     private final Button requestAccess;
-    private final TextView status,rememberHint;
+    private final TextView status;
     private boolean refreshing;
 
     ControllerSettings(MainActivity owner,Runnable changed) {
@@ -57,11 +57,6 @@ final class ControllerSettings extends ScrollView {
         NativeDialog.compactButton(requestAccess);
         body.addView(requestAccess,row(8));
 
-        remember=NativeDialog.settingsSwitch(owner,R.string.label_remember_usb_access,R.id.toggle_remember_usb_access);
-        remember.setOnCheckedChangeListener((button,checked)->change(()->DockService.rememberUsbRumbleAccess(owner,checked)));
-        body.addView(remember,row(10));
-        rememberHint=hint(R.string.description_remember_usb_access);
-        body.addView(rememberHint,row(4));
     }
 
     static View deviceRow(Context context,Runnable open) {
@@ -112,11 +107,7 @@ final class ControllerSettings extends ScrollView {
         refreshing=true;
         usbRumble.setChecked(enabled);
         usbRumble.setEnabled(editable && ready);
-        remember.setChecked(GipBridge.rememberAccess(owner));
-        remember.setEnabled(enabled && editable && ready);
         refreshing=false;
-        remember.setVisibility(enabled?VISIBLE:GONE);
-        rememberHint.setVisibility(enabled?VISIBLE:GONE);
 
         int label=!editable?R.string.label_view_only:enabled?access.label:0;
         status.setVisibility(label==0?GONE:VISIBLE);

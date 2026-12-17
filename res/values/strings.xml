@@ -64,9 +64,7 @@
     <string name="device_8bitdo_wired" translatable="false">8BitDo Ultimate Wired Controller for Xbox</string>
     <string name="device_8bitdo_title" translatable="false">8BitDo</string>
     <string name="firmware_8bitdo_wired">Tested firmware 1.70 · December 15, 2023</string>
-    <string name="description_usb_rumble">Android asks for USB access so Nova Dock can work around a driver limitation and send rumble commands directly.</string>
-    <string name="label_remember_usb_access">Remember USB access</string>
-    <string name="description_remember_usb_access">Reconnect the controller and select “Always” in Android.</string>
+    <string name="description_usb_rumble">Turn on USB rumble and grant Android access so Nova Dock can send rumble commands directly. Choose “Always” in Android to keep access between connections.</string>
     <string name="usb_access_docked_only">USB rumble is available in Docked mode.</string>
     <string name="usb_access_disconnected">Connect the controller to the dock by USB.</string>
     <string name="usb_access_needed">Android needs USB access for this controller.</string>

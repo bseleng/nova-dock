@@ -6,7 +6,6 @@
     <item name="toggle_usb_rumble" type="id"/>
     <item name="settings_page_previous" type="id"/><item name="settings_page_next" type="id"/><item name="settings_page_indicator" type="id"/>
     <item name="device_8bitdo" type="id"/><item name="device_details" type="id"/><item name="device_details_back" type="id"/>
-    <item name="toggle_remember_usb_access" type="id"/>
     <item name="status_usb_rumble" type="id"/><item name="action_retry_usb_access" type="id"/>
     <item name="language" type="id"/><item name="output_mode" type="id"/><item name="output_aspect" type="id"/>
     <item name="dock_output" type="id"/><item name="handheld_output" type="id"/>

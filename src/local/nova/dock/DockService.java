@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
+import android.hardware.usb.UsbDevice;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -158,9 +159,17 @@ public final class DockService extends Service {
     }
     static void usbRumble(Context c,boolean enabled) {
         requireManaged(c);
-        GipBridge.enable(c,enabled);
         DockService service=liveService;
-        if (service!=null) service.refreshUsbRumble();
+        GipBridge bridge=service==null?null:service.gipBridge;
+        // Android handles future attachments. Ask here only for a controller already present when the user opted in.
+        UsbDevice attached=enabled && bridge!=null?bridge.attachedController():null;
+        GipBridge.enable(c,enabled);
+        if (bridge!=null) {
+            if (enabled) {
+                bridge.setActive(service.usbRumbleActive());
+                bridge.requestAccess(attached);
+            } else bridge.disableAccess();
+        }
     }
     static GipBridge.Access usbRumbleAccess() {
         DockService service=liveService;
@@ -170,11 +179,6 @@ public final class DockService extends Service {
         requireManaged(c);
         DockService service=liveService;
         if (service!=null && service.gipBridge!=null && service.usbRumbleActive()) service.gipBridge.requestAccess();
-    }
-    static void rememberUsbRumbleAccess(Context c,boolean remember) {
-        requireManaged(c);
-        GipBridge.rememberAccess(c,remember);
-        recheckUsbRumble();
     }
     static void recheckUsbRumble() {
         DockService service=liveService;
