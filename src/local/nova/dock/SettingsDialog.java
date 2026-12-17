@@ -13,15 +13,16 @@ final class SettingsDialog {
     private final MainActivity owner;
     final NativeDialog panel;
     private final Switch automatic,boot,screen,refresh;
-    private final Button language,retry;
+    private final Button language,checkUpdates,retry;
     private final TextView error;
     private final long[] pending=new long[GlobalChanges.Key.values().length];
     private boolean refreshing;
     private boolean restoreVisible;
     private AlertDialog child;
+    private UpdatesDialog updates;
     SettingsDialog(MainActivity owner,View returnFocus) {
         this.owner=owner; panel=new NativeDialog(owner,R.string.dialog_settings_title,returnFocus,true);
-        panel.dismissed=()->{ if (child!=null) child.dismiss(); };
+        panel.dismissed=this::closeChildren;
         ScrollView scroll=new ScrollView(owner); LinearLayout body=NativeDialog.column(owner); scroll.addView(body);
         automatic=toggle(R.string.label_auto_switch,R.id.toggle_automatic); body.addView(automatic,row(0));
         boot=toggle(R.string.label_start_on_boot,R.id.toggle_start_on_boot); body.addView(boot,row(6));
@@ -32,6 +33,8 @@ final class SettingsDialog {
         screen.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) change(GlobalChanges.Key.SCREEN_OFF,checked); });
         refresh.setOnCheckedChangeListener((button,checked)->{ if (!refreshing) change(GlobalChanges.Key.SHOW_REFRESH,checked); });
         language=NativeDialog.button(owner,R.string.label_language,R.id.language,this::language); NativeDialog.compactButton(language); body.addView(language,row(8));
+        checkUpdates=NativeDialog.button(owner,R.string.action_check_updates,R.id.action_check_updates,this::updates);
+        checkUpdates.setFocusableInTouchMode(true); NativeDialog.compactButton(checkUpdates); body.addView(checkUpdates,row(8));
         error=NativeDialog.text(owner,"",12,0xfff4aaa9); error.setPadding(dp(12),0,dp(12),0); body.addView(error,row(8));
         retry=NativeDialog.button(owner,R.string.action_refresh,R.id.action_refresh_settings,this::refreshDevice); NativeDialog.compactButton(retry); body.addView(retry,row(6));
         LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1); scrollParams.topMargin=dp(8);
@@ -75,6 +78,7 @@ final class SettingsDialog {
         language.setText(owner.getString(R.string.label_language)+" · "+owner.getString("ru".equals(selected)?R.string.language_russian:"en".equals(selected)?R.string.language_english:R.string.language_system));
         error.setText(state!=null && state.globalError!=null?AppText.error(owner,state.globalError,""):"");
         error.setVisibility(state!=null && state.globalError!=null?View.VISIBLE:View.GONE); retry.setVisibility(error.getVisibility());
+        if (updates!=null) updates.refreshPolicy();
     }
     private void language() {
         if (child!=null && child.isShowing()) return;
@@ -93,7 +97,14 @@ final class SettingsDialog {
         if (!UiPolicy.editable(owner)) { refresh(); return; }
         DockService.restore(owner); panel.dialog.dismiss();
     }
-    void dismiss() { if (child!=null) child.dismiss(); panel.dialog.dismiss(); }
+    private void updates() {
+        if (updates==null) updates=new UpdatesDialog(owner,checkUpdates,()->updates=null);
+    }
+    private void closeChildren() {
+        if (child!=null) child.dismiss();
+        if (updates!=null) updates.dismiss();
+    }
+    void dismiss() { closeChildren(); panel.dialog.dismiss(); }
     private LinearLayout.LayoutParams row(int topMargin) {
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2); params.topMargin=dp(topMargin); return params;
     }

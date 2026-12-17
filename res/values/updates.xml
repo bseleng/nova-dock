@@ -1,0 +1,35 @@
+<resources>
+    <string name="action_check_updates">Check for updates</string>
+    <string name="updates_title">Updates</string>
+    <string name="updates_installed">On device · %1$s</string>
+    <string name="updates_current">Installed</string>
+    <string name="updates_previous">Previous version</string>
+    <string name="updates_available">Update available</string>
+    <string name="updates_newer">Newer release</string>
+    <string name="updates_older">Older release</string>
+    <string name="updates_page">%1$d / %2$d</string>
+    <string name="updates_checking">Checking GitHub…</string>
+    <string name="updates_check_failed">Couldn’t load releases from GitHub. Try again.</string>
+    <string name="updates_retry">Try again</string>
+    <string name="updates_empty">GitHub has no available APKs.</string>
+    <string name="updates_no_notes">English release notes are unavailable.</string>
+    <string name="updates_install">Install update</string>
+    <string name="updates_export">Save APK for rollback</string>
+    <string name="updates_downloading">Downloading and verifying the APK…</string>
+    <string name="updates_bad_apk">The APK’s integrity, version or signature verification failed.</string>
+    <string name="updates_download_failed">Couldn’t download the APK. Try again.</string>
+    <string name="updates_export_failed">Couldn’t save the APK to Downloads.</string>
+    <string name="updates_install_failed">Couldn’t open the Android installer.</string>
+    <string name="updates_install_paused">Select Install update to continue.</string>
+    <string name="updates_confirm_android">Confirm the update in the Android installer.</string>
+    <string name="updates_rollback">To keep app data when rolling back, save the APK and install it from a computer with ADB.</string>
+    <string name="updates_rollback_legacy">For this Android version, download the APK from GitHub on a computer and install it with ADB.</string>
+    <string name="updates_saved">Saved to Downloads. Copy the APK to a computer and run:\nadb install -r -d \"%1$s\"</string>
+    <string name="release_notes_language">en</string>
+    <string name="release_0_1_0">• Nova adjusts automatically when an external display connects or disconnects.</string>
+    <string name="release_0_2_0">• Customize the Docked and Handheld profiles separately.\n\n• Fixed the fan switching back to Smart after power changes.</string>
+    <string name="release_0_3_0">• Set bypass charging separately for Docked and Handheld.</string>
+    <string name="release_0_4_0">• Change profiles with tiles and choose the active mode manually.\n\n• Added gamepad navigation and redesigned the log.</string>
+    <string name="release_0_5_0">• Added video output presets, a device-screen switch and a refresh-rate overlay.\n\n• Added English and Russian and expanded gamepad controls.</string>
+    <string name="release_0_6_0">• After stopping, restart automation or choose View only to browse profiles and the log and change the language.</string>
+</resources>

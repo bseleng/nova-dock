@@ -26,9 +26,23 @@ final class VendorBridge {
     }
     String probe() { return execute("id"); }
     void write(String key, String value) {
-        if (!Arrays.asList(Retroid.KEYS).contains(key)) throw new Failure("invalid_value");
+        if (!Arrays.asList(Retroid.SYSTEM_KEYS).contains(key)) throw new Failure("invalid_value");
         if (value != null && !value.matches("[0-9]+(?:\\.[0-9]+)?")) throw new Failure("invalid_value");
+        if (value!=null && Retroid.VIBRATION_KEY.equals(key) && !value.matches("[01]")) throw new Failure("invalid_value");
+        if (value!=null && Retroid.TRIGGERS_KEY.equals(key) && !value.matches("[012]")) throw new Failure("invalid_value");
         execute(value == null ? "settings delete system " + key : "settings put system " + key + " " + value);
+    }
+    void bluetooth(boolean enabled) {
+        execute(enabled?"cmd bluetooth_manager enable":"cmd bluetooth_manager disable");
+    }
+    void zen(int mode) {
+        switch (mode) {
+            case 0: execute("cmd notification set_dnd all"); break;
+            case 1: execute("cmd notification set_dnd priority"); break;
+            case 2: execute("cmd notification set_dnd none"); break;
+            case 3: execute("cmd notification set_dnd alarms"); break;
+            default: throw new Failure("invalid_value");
+        }
     }
     String screenOff() { String value=execute("settings get system close_screen_when_output_video"); return "null".equals(value)?null:value; }
     void screenOff(Boolean value) {

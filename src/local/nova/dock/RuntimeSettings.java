@@ -1,12 +1,16 @@
 package local.nova.dock;
 
+import java.util.Arrays;
 import java.util.Map;
 
 /** Reads live settings without turning temporary system-tile edits into saved profile edits. */
 final class RuntimeSettings {
     private final Map<String,String> values;
-    private final int[] pending={-1,-1,-1,-1,-1};
-    RuntimeSettings(Map<String,String> values) { this.values=values; }
+    private final int[] pending=new int[Profile.COUNT];
+    RuntimeSettings(Map<String,String> values) {
+        this.values=values;
+        Arrays.fill(pending,-1);
+    }
     void pending(int setting,int value) { pending[setting]=value; }
     boolean isPending(int setting) { return pending[setting]>=0; }
     int currentRate() { return Math.round(number("peak_refresh_rate",60)); }
@@ -31,6 +35,15 @@ final class RuntimeSettings {
             case Profile.CONTROLLER:
                 if ("1".equals(values.get("no_create_gamepad_button_layout"))) return 2;
                 return "1".equals(values.get("flip_button_layout"))?0:1;
+            case Profile.VIBRATION:
+                return integer(Retroid.VIBRATION_KEY,1)>0?1:0;
+            case Profile.BLUETOOTH:
+                return integer(Retroid.BLUETOOTH_KEY,fallback);
+            case Profile.NOTIFICATIONS:
+                return integer(Retroid.ZEN_KEY,0)==0?1:0;
+            case Profile.TRIGGERS:
+                int triggers=integer(Retroid.TRIGGERS_KEY,Profile.BOTH);
+                return triggers>=Profile.ANALOG && triggers<=Profile.BOTH?triggers:fallback;
             default:return fallback;
         }
     }
@@ -44,7 +57,7 @@ final class RuntimeSettings {
             || setting==Profile.FAN && profile.fan==6 && !"35000".equals(values.get("fan_speed"));
     }
     boolean changed(Profile profile) {
-        for (int setting=0;setting<5;setting++) if (changed(profile,setting)) return true;
+        for (int setting=0;setting<Profile.COUNT;setting++) if (changed(profile,setting)) return true;
         return false;
     }
     String hint(Profile profile,int setting) {

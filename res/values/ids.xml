@@ -17,4 +17,11 @@
     <item name="action_retry_state" type="id"/><item name="action_refresh_settings" type="id"/><item name="action_apply_output" type="id"/>
     <item name="dock_rate" type="id"/><item name="dock_performance" type="id"/><item name="dock_fan" type="id"/><item name="dock_bypass" type="id"/><item name="dock_controller" type="id"/>
     <item name="handheld_rate" type="id"/><item name="handheld_performance" type="id"/><item name="handheld_fan" type="id"/><item name="handheld_bypass" type="id"/><item name="handheld_controller" type="id"/>
+    <item name="dock_vibration" type="id"/><item name="dock_bluetooth" type="id"/><item name="dock_notifications" type="id"/><item name="dock_triggers" type="id"/>
+    <item name="handheld_vibration" type="id"/><item name="handheld_bluetooth" type="id"/><item name="handheld_notifications" type="id"/><item name="handheld_triggers" type="id"/>
+    <item name="tiles_pager" type="id"/><item name="tiles_page_indicator" type="id"/>
+    <item name="tiles_page_previous" type="id"/><item name="tiles_page_next" type="id"/><item name="test_vibration" type="id"/>
+    <item name="action_check_updates" type="id"/><item name="release_title" type="id"/><item name="release_notes" type="id"/>
+    <item name="release_previous" type="id"/><item name="release_next" type="id"/><item name="release_page" type="id"/>
+    <item name="release_action" type="id"/><item name="release_message" type="id"/>
 </resources>

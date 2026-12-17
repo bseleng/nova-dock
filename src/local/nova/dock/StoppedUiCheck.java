@@ -198,6 +198,16 @@ final class StoppedUiCheck {
         if (ui(refreshMain::isShown)) { focus(refreshMain); tap(refreshMain); readOnly("read-only Main Refresh"); }
         // One stale tile listener bypasses clickable state to verify its owner guard.
         ui(()->{ requiredUnchecked(mainRoot,R.id.handheld_fan).performClick(); return null; }); readOnly("late profile-tile callback");
+        key(KeyEvent.KEYCODE_BUTTON_R1);
+        waitFor(()->mainShown(R.id.handheld_vibration) && !mainShown(R.id.handheld_rate),4000,"Shoulder navigation did not switch both cards in View-only");
+        for (boolean docked:new boolean[]{true,false}) for (int setting=Profile.VIBRATION;setting<Profile.COUNT;setting++) {
+            View tile=required(mainRoot,ProfileCard.tileId(docked,setting));
+            require(ui(()->tile.isShown() && !tile.isClickable()),"A page two tile is editable in View-only");
+        }
+        blocked(required(mainRoot,R.id.test_vibration),"View-only vibration test");
+        key(KeyEvent.KEYCODE_BUTTON_A); readOnly("read-only page two");
+        key(KeyEvent.KEYCODE_BUTTON_L1);
+        waitFor(()->mainShown(R.id.handheld_rate) && !mainShown(R.id.handheld_vibration),4000,"Previous shoulder did not return to page one");
         key(KeyEvent.KEYCODE_BUTTON_START); View settings=waitWindow(R.id.language);
         require(ui(()->hiddenOrAbsent(settings,R.id.action_restore_settings)),"Restore remains visible in View-only Settings");
         for (int id:new int[]{R.id.toggle_automatic,R.id.toggle_start_on_boot,R.id.toggle_screen_off,R.id.toggle_show_refresh}) {

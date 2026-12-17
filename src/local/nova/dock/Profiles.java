@@ -6,31 +6,43 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class Profiles {
-    static final String[] KEYS={"profile_dock_rate","profile_dock_fan","profile_dock_performance","profile_dock_layout","profile_dock_bypass","profile_handheld_rate","profile_handheld_fan","profile_handheld_performance","profile_handheld_layout","profile_handheld_bypass"};
+    private static final String[] SUFFIXES={"rate","performance","fan","bypass","layout","vibration","bluetooth","notifications","triggers"};
+    private static String prefix(boolean docked) { return docked?"profile_dock_":"profile_handheld_"; }
     static Profile get(Context c, boolean docked) {
         SharedPreferences p=Store.prefs(c); Profile d=Profile.defaults(docked);
-        String prefix=docked?"profile_dock_":"profile_handheld_";
+        String prefix=prefix(docked);
         try {
             int bypass=p.getInt(prefix+"bypass",d.bypassCharging?1:0);
             if (bypass!=0 && bypass!=1) throw new IllegalArgumentException("unknown_charge_mode");
-            return new Profile(docked,p.getInt(prefix+"rate",d.rate),p.getInt(prefix+"fan",d.fan),p.getInt(prefix+"performance",d.performance),layout(p,prefix,d),bypass==1);
+            return new Profile(docked,p.getInt(prefix+"rate",d.rate),p.getInt(prefix+"fan",d.fan),p.getInt(prefix+"performance",d.performance),layout(p,prefix,d),bypass==1,
+                choice(p,prefix+"vibration",d.vibration?1:0,1)==1,
+                choice(p,prefix+"bluetooth",d.bluetooth?1:0,1)==1,
+                choice(p,prefix+"notifications",d.notifications?1:0,1)==1,
+                choice(p,prefix+"triggers",d.triggers,Profile.BOTH));
         }
         catch (IllegalArgumentException | ClassCastException e) { return d; }
     }
     private static int layout(SharedPreferences preferences,String prefix,Profile fallback) {
+        return choice(preferences,prefix+"layout",fallback.layout,fallback.docked?2:1);
+    }
+    private static int choice(SharedPreferences preferences,String key,int fallback,int upper) {
         try {
-            int value=preferences.getInt(prefix+"layout",fallback.layout);
-            return value>=0 && value<=(fallback.docked?2:1)?value:fallback.layout;
-        } catch (ClassCastException e) { return fallback.layout; }
+            int value=preferences.getInt(key,fallback);
+            return value>=0 && value<=upper?value:fallback;
+        } catch (ClassCastException e) { return fallback; }
     }
     static void save(Context c, Profile profile) {
-        String prefix=profile.docked?"profile_dock_":"profile_handheld_";
-        SharedPreferences.Editor edit=Store.prefs(c).edit().putInt(prefix+"rate",profile.rate).putInt(prefix+"fan",profile.fan).putInt(prefix+"performance",profile.performance).putInt(prefix+"layout",profile.layout).putInt(prefix+"bypass",profile.bypassCharging?1:0);
+        String prefix=prefix(profile.docked);
+        SharedPreferences.Editor edit=Store.prefs(c).edit();
+        for (int setting=0;setting<Profile.COUNT;setting++) edit.putInt(prefix+SUFFIXES[setting],profile.intValue(setting));
         if (!edit.commit()) throw new Failure("profile_save_failed");
     }
     static Map<String,Integer> snapshot(Context c) {
         SharedPreferences p=Store.prefs(c); Map<String,Integer> values=new LinkedHashMap<>();
-        for (String key:KEYS) values.put(key,p.contains(key)?p.getInt(key,0):null);
+        for (boolean docked:new boolean[]{true,false}) for (String suffix:SUFFIXES) {
+            String key=prefix(docked)+suffix;
+            values.put(key,p.contains(key)?p.getInt(key,0):null);
+        }
         return values;
     }
     static void restore(Context c, Map<String,Integer> values) {

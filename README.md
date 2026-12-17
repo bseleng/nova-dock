@@ -7,11 +7,11 @@
 
 Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure screen refresh rate, Retroid video output, cooling, performance, controller layout and bypass charging in one native Android app. Use touch or a gamepad, with English, Russian and system-language selection.
 
-**[Download APK](https://github.com/bseleng/nova-dock/releases/tag/v0.6.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
+**[Download 0.7.0](https://github.com/bseleng/nova-dock/releases/tag/v0.7.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
 > **Early prototype.** The owner tested 0.5.0 in a physical dock and reported that everything worked. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
 
-**New in 0.6.0:** an explicit Start / View only choice after stopping, safe resumption of the previous mode, and a distinct amber viewing banner with unavailable controls shown in muted colors. The complete flow supports touch and gamepad input.
+**New in 0.7.0.** Control device vibration, Bluetooth, Do Not Disturb, and L2/R2 mode from a second page of tiles. Swipe or press L1/R1 to move between pages, test vibration from its tile, and check GitHub for updates in Settings.
 
 ## Default profiles
 
@@ -25,7 +25,7 @@ Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure sc
 | Output timing | Leave as is | Leave as is |
 | Output aspect ratio | **4:3** | **4:3** |
 
-The 0.6.0 defaults are unchanged from 0.5.0. Updating preserves existing saved choices.
+Updating preserves existing saved choices.
 
 ## Customize each profile
 
@@ -48,6 +48,21 @@ The first row contains refresh rate and video output, the second fan and perform
 
 Changing performance preserves a compatible current fan setting, including a custom speed. An incompatible fan falls back to Smart. **Leave as is** writes neither refresh-rate setting and does not restore an earlier rate. Use the separate output control for Retroid's video-output presets.
 
+### Second page in 0.7.0
+
+Swipe across the cards, press **L1 / R1**, or tap the page buttons. The tiles and page indicator slide together. Both pages use the same tile sizes and spacing. Edits to the active card apply immediately, and edits to the other card are saved for the next switch.
+
+| Page two setting | Docked default | Handheld default |
+|---|---|---|
+| Device vibration | Off | On |
+| Bluetooth | On | Off |
+| Notifications | Do Not Disturb | On |
+| L2/R2 mode | Analog | Analog |
+
+The notifications tile uses Android's Do Not Disturb priority mode and the system's configured exceptions. The L2/R2 tile cycles through Retroid's Analog, Digital and Both settings.
+
+Focus a vibration tile on page two, then hold the upper and left face buttons (**X + Y** in either lettering layout) together for about a second. The test plays three pulses, short–long–short, through the console motor and the controller that sent the combination if Android exposes its motor. To test the console by touch, hold a vibration tile to select it without changing its value, then tap **Test vibration**. The console test follows the live Android setting.
+
 ### Temporary changes from the system quick panel
 
 Manual changes in Retroid's quick panel remain in effect until the next dock/handheld transition or a fresh management session. Nova Dock does not repeatedly overwrite them after power or wake events. The active card shows live values; when they differ from the saved profile, a small **Сохранено:** / Saved label shows the future profile value.
@@ -58,7 +73,7 @@ An app tile saves its chosen value and applies that setting immediately, preserv
 
 Use the **D-pad or left stick** to move the visible focus, **A** to activate the selected tile or action, and **B** to go back or close a dialog. On the main screen, **Start** opens Settings on the right and **Select** opens Log on the left. The pinned header marks these physical buttons with a Play triangle and a square. In dialogs, **Start** closes only the top window; **Select** runs its visible left header action, if any. The **right stick** scrolls smoothly without moving focus or selecting a value; its deflection controls scrolling speed. Focused controls have a bright rounded outline, and the screen scrolls to the selected control.
 
-Log and Settings keep a compact **Close** button at the top right. Other dialogs keep Close in a centered bottom footer; Start or B closes the current window from any focused control. Apply/Save remains above Close in the output editor.
+Log, Settings, and Updates keep **Close** at the top right. Start or B closes the current window from any focused control. Apply/Save and Close appear at the bottom of the output editor.
 
 Clearing the journal and restoring original settings require a continuous **1.5-second hold** on the action button, using A or touch. **Clear** and **Restore** are square-marked actions at the top left of Log and Settings. Select only focuses them. A separate **Hold** hint with a filled-circle A icon appears below the button only while it has focus; reserved space keeps the next block still. The button fills while held. Releasing early, scrolling, moving focus or leaving the window resets progress; no additional confirmation window opens.
 
@@ -66,15 +81,17 @@ The Log button opens an event list with single-line timestamps and colored statu
 
 ## Screenshots
 
-Captured directly from Retroid Pocket Nova running **0.6.0**, at 1280 × 960 and 115% system font size. These English screenshots show the release presets; the Russian guide includes Russian screenshots.
+Captured on Retroid Pocket Nova running **0.7.0** at 1280 × 960 and 115% system font size. The Russian guide shows the same screens in Russian.
 
-| [Stopped management](docs/images/stopped.png) | [View only](docs/images/view-only.png) |
+| [Profile settings](docs/images/overview.png) | [Second page and vibration test](docs/images/profiles-page-two.png) |
 |---|---|
+| <img src="docs/images/overview.png" width="420" alt="Docked and Handheld cards with two pages of tiles"> | <img src="docs/images/profiles-page-two.png" width="420" alt="Vibration, Bluetooth, Do Not Disturb, and L2/R2 tiles with Test vibration available"> |
+| [Settings](docs/images/settings.png) | [Updates and older versions](docs/images/updates.png) |
+| <img src="docs/images/settings.png" width="420" alt="Settings with Check for updates selected"> | <img src="docs/images/updates.png" width="420" alt="GitHub release notes and the option to save an older APK for rollback"> |
+| [Stopped management](docs/images/stopped.png) | [View only](docs/images/view-only.png) |
 | <img src="docs/images/stopped.png" width="420" alt="Dimmed app with View only and Start choices"> | <img src="docs/images/view-only.png" width="420" alt="Amber viewing banner with an inset Start button and muted unavailable profile tiles"> |
-| [Main screen](docs/images/overview.png) | [Profile tiles and gamepad focus](docs/images/profiles.png) |
-| <img src="docs/images/overview.png" width="420" alt="nova/dock with Log left, Settings right and two profile cards"> | <img src="docs/images/profiles.png" width="420" alt="Controller and bypass tiles with visible gamepad focus"> |
-| [Settings and focus-only hold hint](docs/images/settings.png) | [Log with compact statistics](docs/images/journal.png) |
-| <img src="docs/images/settings.png" width="420" alt="Restore left, Close right, Hold A below the focused action and four settings switches"> | <img src="docs/images/journal.png" width="420" alt="Clear with Hold A hint, latest-first caption and right-aligned record count and size"> |
+| [Controller and bypass charging](docs/images/profiles.png) | [Log](docs/images/journal.png) |
+| <img src="docs/images/profiles.png" width="420" alt="Controller and bypass charging tiles with visible gamepad focus"> | <img src="docs/images/journal.png" width="420" alt="Newest log entries first, with record count and size"> |
 | [Video output editor](docs/images/video-output.png) | [Retroid timing presets](docs/images/video-presets.png) |
 | <img src="docs/images/video-output.png" width="420" alt="Separate aspect and resolution-refresh selectors with Apply and Close"> | <img src="docs/images/video-presets.png" width="420" alt="Seven stock output presets with Leave as is outside the list"> |
 
@@ -90,6 +107,12 @@ The header keeps **nova/dock** centered, with Log on the left and Settings on th
 - **Show refresh rate.** Toggle Android's developer display-frequency overlay. It reports display Hz, rather than a game's frame rate.
 
 Choose **System default**, **Русский** or **English**. The app uses Android 13's native per-app language support, including dialogs and notifications. Changing language preserves the active session and temporary settings.
+
+### Updates in 0.7.0
+
+Open **Settings → Check for updates** to browse the five newest versions with APKs from GitHub Releases. Press **L1 / R1** or tap the page buttons to read changes in the app’s current language. The catalog is available in **View only**.
+
+An update opens the Android installer for confirmation. Android may ask you to allow installs from Nova Dock. To roll back, use **Save APK for rollback**, copy the file from **Downloads** to a computer, and run `adb install -r -d Nova-Dock-VERSION.apk`. This retains app data. Earlier versions use the settings they support.
 
 ## Retroid video output
 
@@ -114,7 +137,7 @@ Nova Dock reads the system configuration directly. Retroid's own menu keeps its 
 
 ## Getting started
 
-1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.6.0).
+1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.7.0).
 2. Open **Nova Dock** and choose **Start** to enable management, then adjust the profile tiles. A new installation starts automatic switching; an existing installation resumes its remembered mode. Choose **View only** to browse without changing profiles or device settings.
 3. Allow notifications so the current profile and stop action remain accessible.
 4. Connect or disconnect your external display. Allow about **5 seconds** for the connection to settle and the profile to apply.
@@ -144,7 +167,7 @@ The notification's Stop action stops management and leaves current device values
 
 Opening a stopped session dims the whole app and offers **Start** or **View only**. Start resumes the previous automatic or manual mode and applies its saved profile. For sessions stopped by 0.5.0, which did not retain that choice, Start uses automatic switching.
 
-View only allows reading saved profiles, Settings and Log, and changing the app language. Profile editing, device changes, log clearing and restoring settings are unavailable. A pinned amber banner keeps Start accessible, with space around the button. Unavailable controls use muted colors; saved values remain focusable with a neutral outline for gamepad inspection. Viewing does not start the management foreground service or its notification, and reopening or changing language preserves this choice until the next management session is stopped. [View-only Settings screenshot](docs/images/view-only-settings.png).
+View only keeps saved profiles, Settings, Log, and release notes available. You can change the app language. Start management to edit profiles, change device settings, clear the log, restore settings, or download an APK. A pinned amber banner keeps Start accessible. Saved values remain focusable with a neutral outline for gamepad inspection. Viewing does not start the management foreground service or its notification, and reopening or changing language preserves this choice until the next management session is stopped. [View-only Settings screenshot](docs/images/view-only-settings.png).
 
 Use the D-pad or left stick to select a choice, and A or touch to confirm. While the stopped-session choice is open, B and Start enter View only; Select has no action. In View only, the usual Start → Settings and Select → Log shortcuts return. Starting management always requires the explicit Start action.
 
@@ -161,7 +184,7 @@ Real automatic-mode reboots with and without an external display were verified o
 - Leaves subsequent manual quick-panel values alone until the next mode switch.
 - Extends the saved original-settings snapshot only for newly managed settings, preserving older original values.
 - Runs a foreground service with a notification and supports startup after boot when enabled.
-- Has no internet permission, analytics, game-file access or emulator configuration changes.
+- Contacts GitHub only when asked to check releases or download a selected APK. The app checks its SHA-256, version, package and signing certificate.
 
 Retroid's stock **`PServerBinder`** service executes commands with its own privileged identity. Nova Dock does not install root access. This is a vendor-specific interface; an OTA can change its availability. The adapter allows only the managed system keys, known output properties and aspect presets, and the fixed SurfaceFlinger refresh-overlay operation. It exposes no external command-execution endpoint.
 
@@ -240,7 +263,7 @@ cd nova-dock
 python3 build.py
 ```
 
-Output: `dist/Nova-Dock-0.6.0.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
+Output: `dist/Nova-Dock-0.7.0.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
 
 Check all twelve tile layouts on a connected device, including RU/EN, 100/115% font sizes and short/long labels:
 

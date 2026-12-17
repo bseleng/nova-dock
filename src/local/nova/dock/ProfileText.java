@@ -14,6 +14,10 @@ final class ProfileText {
             case Profile.FAN:resource=R.string.setting_fan;break;
             case Profile.BYPASS:resource=R.string.setting_bypass;break;
             case Profile.CONTROLLER:resource=R.string.setting_controller;break;
+            case Profile.VIBRATION:resource=R.string.setting_device_vibration;break;
+            case Profile.BLUETOOTH:resource=R.string.setting_bluetooth;break;
+            case Profile.NOTIFICATIONS:resource=R.string.setting_notifications;break;
+            case Profile.TRIGGERS:resource=R.string.setting_triggers;break;
             case SettingChanges.OUTPUT:resource=R.string.setting_output_mode;break;
             default:resource=R.string.value_unknown;break;
         }
@@ -28,6 +32,10 @@ final class ProfileText {
             case Profile.BYPASS:return AppText.get(c,value==1?R.string.value_on:R.string.value_off);
             case Profile.CONTROLLER:
                 return AppText.get(c,value==2?R.string.value_disabled:value==0?R.string.controller_xbox:value==1?R.string.controller_retro:R.string.value_unknown);
+            case Profile.VIBRATION: case Profile.BLUETOOTH: case Profile.NOTIFICATIONS:
+                return AppText.get(c,value==1?R.string.value_short_on:R.string.value_short_off);
+            case Profile.TRIGGERS:
+                return AppText.get(c,value==Profile.ANALOG?R.string.trigger_analog:value==Profile.DIGITAL?R.string.trigger_digital:R.string.trigger_both);
             default:return AppText.get(c,R.string.value_unknown);
         }
     }

@@ -1,8 +1,11 @@
 package local.nova.dock;
 
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.hardware.display.DisplayManager;
 import android.view.Display;
@@ -11,13 +14,39 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 final class Retroid {
-    static final String[] KEYS = {"min_refresh_rate", "peak_refresh_rate", "performance_mode", "fan_mode", "fan_speed", "temp_abxy_layout_mode", "no_create_gamepad_button_layout", "flip_button_layout", "is_charging_separation"};
+    static final String VIBRATION_KEY="vibrate_on", TRIGGERS_KEY="trigger_input_mode";
+    static final String BLUETOOTH_KEY="bluetooth_on", ZEN_KEY="zen_mode";
+    static final String[] SYSTEM_KEYS = {"min_refresh_rate", "peak_refresh_rate", "performance_mode", "fan_mode", "fan_speed", "temp_abxy_layout_mode", "no_create_gamepad_button_layout", "flip_button_layout", "is_charging_separation", VIBRATION_KEY, TRIGGERS_KEY};
+    static final String[] KEYS = profileKeys();
     final Context context;
     final VendorBridge bridge = new VendorBridge();
     Retroid(Context c) { context = c.getApplicationContext(); }
+    private static String[] profileKeys() {
+        String[] result=java.util.Arrays.copyOf(SYSTEM_KEYS,SYSTEM_KEYS.length+2);
+        result[SYSTEM_KEYS.length]=ZEN_KEY;
+        result[SYSTEM_KEYS.length+1]=BLUETOOTH_KEY;
+        return result;
+    }
     boolean supported() { return "Retroid Pocket Nova".equals(Build.MODEL) && Build.VERSION.SDK_INT == 33; }
     boolean permitted() { return bridge.available(); }
-    String get(String key) { return Settings.System.getString(context.getContentResolver(), key); }
+    String get(String key) {
+        if (BLUETOOTH_KEY.equals(key)) {
+            int state=bluetoothState();
+            if (state==BluetoothAdapter.STATE_ON) return "1";
+            if (state==BluetoothAdapter.STATE_OFF) return "0";
+            return null;
+        }
+        if (ZEN_KEY.equals(key)) {
+            int mode=Settings.Global.getInt(context.getContentResolver(),ZEN_KEY,0);
+            return mode>=0 && mode<=3?Integer.toString(mode):null;
+        }
+        return Settings.System.getString(context.getContentResolver(),key);
+    }
+    private int bluetoothState() {
+        BluetoothManager manager=context.getSystemService(BluetoothManager.class);
+        BluetoothAdapter adapter=manager==null?null:manager.getAdapter();
+        return adapter==null?BluetoothAdapter.ERROR:adapter.getState();
+    }
     void put(String key, String value) {
         bridge.write(key, value);
     }
@@ -34,6 +63,8 @@ final class Retroid {
         for (String key : KEYS) {
             if (p.contains("present_"+key)) continue;
             String value=get(key);
+            // A radio in transition has no settled original value to restore.
+            if (value==null && (BLUETOOTH_KEY.equals(key) || ZEN_KEY.equals(key))) continue;
             edit.putString("original_"+key,value).putBoolean("present_"+key,value!=null);
             changed=true;
         }
@@ -44,7 +75,12 @@ final class Retroid {
         if (values.containsKey("is_charging_separation")) put("is_charging_separation",values.get("is_charging_separation"));
         if (values.containsKey("performance_mode")) put("performance_mode",values.get("performance_mode"));
         Thread.sleep(700);
-        for (Map.Entry<String, String> e : values.entrySet()) if (!"performance_mode".equals(e.getKey()) && !"is_charging_separation".equals(e.getKey())) put(e.getKey(), e.getValue());
+        for (String key:SYSTEM_KEYS) {
+            if (!"performance_mode".equals(key) && !"is_charging_separation".equals(key) && values.containsKey(key)) put(key,values.get(key));
+        }
+        String zen=values.get(ZEN_KEY), bluetooth=values.get(BLUETOOTH_KEY);
+        if (zen!=null) setZen(Integer.parseInt(zen));
+        if (bluetooth!=null) setBluetooth("1".equals(bluetooth));
     }
     void restoreOriginal() throws InterruptedException {
         SharedPreferences p = Store.prefs(context);
@@ -78,6 +114,10 @@ final class Retroid {
         Profile profile=Profiles.get(context,docked);
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(docked).equals(Detector.sample(context).connected)) return false;
         if (!active.getAsBoolean()) return false;
+        vibration(profile.vibration);
+        if (!active.getAsBoolean()) return false;
+        triggers(profile.triggers);
+        if (!active.getAsBoolean()) return false;
         if (!docked && !controllerMatches(profile)) controller(profile.layout);
         if (!active.getAsBoolean()) return false;
         rate(profile);
@@ -93,6 +133,11 @@ final class Retroid {
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(docked).equals(Detector.sample(context).connected)) return false;
         fan(profile);
         if (!active.getAsBoolean()) return false;
+        notifications(profile.notifications);
+        if (!active.getAsBoolean()) return false;
+        setBluetooth(profile.bluetooth);
+        if (!active.getAsBoolean()) return false;
+        if (requireConnection.getAsBoolean() && !Boolean.valueOf(docked).equals(Detector.sample(context).connected)) return false;
         if (docked && !controllerMatches(profile)) controller(profile.layout);
         return active.getAsBoolean();
     }
@@ -111,6 +156,14 @@ final class Retroid {
         if (!active.getAsBoolean()) return false;
         if (requireConnection.getAsBoolean() && !Boolean.valueOf(profile.docked).equals(Detector.sample(context).connected)) return false;
         saveOriginal();
+        if (!active.getAsBoolean()) return false;
+        switch (setting) {
+            case Profile.VIBRATION: vibration(profile.vibration); return active.getAsBoolean();
+            case Profile.BLUETOOTH: setBluetooth(profile.bluetooth); return active.getAsBoolean();
+            case Profile.NOTIFICATIONS: notifications(profile.notifications); return active.getAsBoolean();
+            case Profile.TRIGGERS: triggers(profile.triggers); return active.getAsBoolean();
+            default: break;
+        }
         RuntimeSettings live=new RuntimeSettings(snapshot());
         int performance=live.value(profile,Profile.PERFORMANCE), fan=live.value(profile,Profile.FAN);
         String speed=get("fan_speed");
@@ -138,6 +191,45 @@ final class Retroid {
         }
         return true;
     }
+    private void vibration(boolean enabled) {
+        boolean current=!"0".equals(get(VIBRATION_KEY));
+        if (current!=enabled) put(VIBRATION_KEY,enabled?"1":"0");
+    }
+    private void triggers(int mode) {
+        String current=get(TRIGGERS_KEY);
+        if (!Integer.toString(mode).equals(current==null?Integer.toString(Profile.BOTH):current)) {
+            put(TRIGGERS_KEY,Integer.toString(mode));
+        }
+    }
+    private void notifications(boolean enabled) throws InterruptedException {
+        String current=get(ZEN_KEY);
+        if (current==null) throw new Failure("notifications_failed");
+        if ("0".equals(current)!=enabled) setZen(enabled?0:1);
+    }
+    private void setZen(int mode) throws InterruptedException {
+        String target=Integer.toString(mode);
+        if (target.equals(get(ZEN_KEY))) return;
+        bridge.zen(mode);
+        awaitValue(ZEN_KEY,target,2000,"notifications_failed");
+    }
+    private void setBluetooth(boolean enabled) throws InterruptedException {
+        String target=enabled?"1":"0";
+        if (target.equals(get(BLUETOOTH_KEY))) return;
+        if (!Store.prefs(context).contains("present_"+BLUETOOTH_KEY)) {
+            // An unrelated radio transition may have settled since the first snapshot.
+            saveOriginal();
+            if (!Store.prefs(context).contains("present_"+BLUETOOTH_KEY)) throw new Failure("bluetooth_failed");
+        }
+        bridge.bluetooth(enabled);
+        awaitValue(BLUETOOTH_KEY,target,4500,"bluetooth_failed");
+    }
+    private void awaitValue(String key,String target,long timeout,String error) throws InterruptedException {
+        long deadline=SystemClock.elapsedRealtime()+timeout;
+        while (!target.equals(get(key))) {
+            if (SystemClock.elapsedRealtime()>=deadline) throw new Failure(error);
+            Thread.sleep(100);
+        }
+    }
     private void fan(Profile profile) {
         fan(profile.fan,"35000");
     }
@@ -158,8 +250,14 @@ final class Retroid {
     boolean matches(boolean docked) {
         try {
             Profile profile=Profiles.get(context,docked);
+            RuntimeSettings live=new RuntimeSettings(snapshot());
             return (profile.rate==0 || (Math.round(Float.parseFloat(get("min_refresh_rate")))==profile.rate && Math.round(Float.parseFloat(get("peak_refresh_rate")))==profile.rate))
-                && Integer.toString(profile.performance).equals(get("performance_mode")) && fanMatches(profile) && controllerMatches(profile) && bypassMatches(profile);
+                && Integer.toString(profile.performance).equals(get("performance_mode")) && fanMatches(profile) && controllerMatches(profile) && bypassMatches(profile)
+                && get(BLUETOOTH_KEY)!=null && get(ZEN_KEY)!=null
+                && live.value(profile,Profile.BLUETOOTH)==profile.intValue(Profile.BLUETOOTH)
+                && live.value(profile,Profile.NOTIFICATIONS)==profile.intValue(Profile.NOTIFICATIONS)
+                && live.value(profile,Profile.VIBRATION)==profile.intValue(Profile.VIBRATION)
+                && live.value(profile,Profile.TRIGGERS)==profile.triggers;
         } catch (Exception e) { return false; }
     }
     String actual() {

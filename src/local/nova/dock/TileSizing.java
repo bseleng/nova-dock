@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** One content envelope for every tile, independent of the currently displayed value or language. */
+/** A shared row height across both pages, independent of the displayed value or language. */
 final class TileSizing {
     private final Context context;
     private final List<Catalog> catalogs=new ArrayList<>();
@@ -32,8 +32,11 @@ final class TileSizing {
 
     int height(int tileWidth) {
         int known=heights.get(tileWidth); if (known!=0) return known;
-        int width=Math.max(1,tileWidth-dp(24)),result=dp(94);
-        for (Catalog catalog:catalogs) for (Presentation presentation:catalog.presentations) result=Math.max(result,catalog.height(presentation,width));
+        int width=Math.max(1,tileWidth-2*dp(ProfileCard.TILE_INSET));
+        int result=dp(ProfileCard.TILE_MIN_HEIGHT);
+        for (Catalog catalog:catalogs) for (Presentation presentation:catalog.presentations) {
+            result=Math.max(result,catalog.height(presentation,width));
+        }
         heights.put(tileWidth,result); return result;
     }
 
@@ -54,9 +57,11 @@ final class TileSizing {
                 }
             }
             if (count>0) {
-                int tileWidth=(available/count-NativeDialog.dp(getContext(),28+8))/2;
-                int height=sizing.height(tileWidth);
-                for (int i=0;i<getChildCount();i++) if (getChildAt(i) instanceof ProfileCard) ((ProfileCard)getChildAt(i)).tileHeight(height);
+                int insets=2*sizing.dp(ProfileCard.CARD_INSET)+sizing.dp(ProfileCard.TILE_GAP);
+                int height=sizing.height((available/count-insets)/2);
+                for (int i=0;i<getChildCount();i++) if (getChildAt(i) instanceof ProfileCard) {
+                    ((ProfileCard)getChildAt(i)).tileHeight(height);
+                }
             }
             super.onMeasure(widthSpec,heightSpec);
         }
@@ -97,6 +102,12 @@ final class TileSizing {
             profile(Profile.BYPASS,-1,new int[]{0,1},new int[]{0,1});
             profile(Profile.CONTROLLER,1,new int[]{0,1,2},new int[]{0,1,2});
             profile(Profile.CONTROLLER,0,new int[]{0,1},new int[]{0,1,2});
+            int[] toggle={0,1};
+            profile(Profile.VIBRATION,-1,toggle,toggle);
+            profile(Profile.BLUETOOTH,-1,toggle,toggle);
+            profile(Profile.NOTIFICATIONS,-1,toggle,toggle);
+            int[] triggers={Profile.ANALOG,Profile.DIGITAL,Profile.BOTH};
+            profile(Profile.TRIGGERS,-1,triggers,triggers);
             List<OutputSpec> savedOutputs=new ArrayList<>(); List<ActualOutput> actualOutputs=new ArrayList<>();
             for (OutputMode.Aspect aspect:OutputMode.Aspect.values()) {
                 savedOutputs.add(new OutputSpec(aspect,null));
@@ -127,7 +138,9 @@ final class TileSizing {
         }
         private void add(int setting,int owner,String primary,String secondary,String hint) { presentations.add(new Presentation(setting,owner,primary,secondary,hint)); }
         int height(Presentation presentation,int width) {
-            int height=NativeDialog.dp(context,20+23+8)+textHeight(presentation.primary,width,14,true);
+            int fixed=2*NativeDialog.dp(context,ProfileCard.TILE_PADDING)
+                +NativeDialog.dp(context,ProfileCard.TILE_ICON)+NativeDialog.dp(context,ProfileCard.VALUE_GAP);
+            int height=fixed+textHeight(presentation.primary,width,14,true);
             if (!presentation.secondary.isEmpty()) height+=NativeDialog.dp(context,3)+textHeight(presentation.secondary,width,9,false);
             if (!presentation.hint.isEmpty()) height+=NativeDialog.dp(context,3)+textHeight(presentation.hint,width,9,false);
             return height;

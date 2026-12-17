@@ -99,6 +99,8 @@ final class AppText {
             case "control_busy": return "control_busy";
             case "control_not_ready": return "control_not_ready";
             case "start_failed": return "start_failed";
+            case "bluetooth_failed": return "bluetooth_failed";
+            case "notifications_failed": return "notifications_failed";
             case "fan_incompatible": case "Режим вентилятора несовместим с производительностью":
             case "Вентилятор недоступен при текущей производительности": return "fan_incompatible";
             case "unknown_setting": case "Неизвестная настройка": return "unknown_setting";
@@ -130,6 +132,8 @@ final class AppText {
             case "control_busy":return R.string.error_control_busy;
             case "control_not_ready":return R.string.error_control_not_ready;
             case "start_failed":return R.string.error_start_failed;
+            case "bluetooth_failed":return R.string.error_bluetooth_failed;
+            case "notifications_failed":return R.string.error_notifications_failed;
             case "fan_incompatible":return R.string.error_fan_incompatible;
             case "unknown_setting":return R.string.error_unknown_setting;
             case "global_read_failed":return R.string.error_global_read_failed;

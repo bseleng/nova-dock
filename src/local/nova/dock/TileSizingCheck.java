@@ -2,6 +2,7 @@ package local.nova.dock;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Looper;
 import android.view.Gravity;
@@ -15,10 +16,6 @@ import java.util.Locale;
 
 /** Explicit instrumentation helper: native text/layout only; no settings, service, or preference writes. */
 final class TileSizingCheck {
-    private static final int[][] IDS={
-        {R.id.dock_rate,R.id.dock_output,R.id.dock_fan,R.id.dock_performance,R.id.dock_controller,R.id.dock_bypass},
-        {R.id.handheld_rate,R.id.handheld_output,R.id.handheld_fan,R.id.handheld_performance,R.id.handheld_controller,R.id.handheld_bypass}
-    };
 
     /** Run through Instrumentation.runOnMainSync. Tests both locales with isolated resource configurations. */
     static String run(Context base) {
@@ -36,23 +33,40 @@ final class TileSizingCheck {
                 LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,-2,1); second.leftMargin=NativeDialog.dp(context,12);
                 cards.addView(new ProfileCard(context,false,setting->{},output(context,R.id.handheld_output)),second);
                 int width=context.getResources().getDisplayMetrics().widthPixels-NativeDialog.dp(context,36);
-                baseline(cards,context); int height=verify(cards,width,0); states++;
+                baseline(cards,context);
+                int height=verify(cards,width,0,0);
+                int cardHeight=cards.getHeight();
+                verify(cards,width,height,1);
+                if (cards.getHeight()!=cardHeight) throw new AssertionError("Page changed the card height");
+                verifyAlignment(cards);
+                states+=2;
                 if (commonHeight!=0 && commonHeight!=height) throw new AssertionError("Language changed the shared tile height");
                 commonHeight=height;
-                for (TileSizing.Presentation presentation:catalog.presentations) { fill(cards,presentation); verify(cards,width,height); states++; }
-                baseline(cards,context); verify(cards,width,height); states++;
-                report.append(language).append(" font=").append(scale).append(" heightPx=").append(height).append('\n');
+                for (TileSizing.Presentation presentation:catalog.presentations) {
+                    fill(cards,presentation);
+                    int page=ProfileCard.pageFor(presentation.setting);
+                    verify(cards,width,height,page);
+                    states++;
+                }
+                baseline(cards,context);
+                verify(cards,width,height,0);
+                verify(cards,width,height,1);
+                states+=2;
+                report.append(language).append(" font=").append(scale).append(" tileHeightPx=")
+                    .append(height).append(" cardsHeightPx=").append(cardHeight).append('\n');
             }
         }
-        return report.append("TileSizing=PASS; states=").append(states).append("; realPresentations=true; all12Equal=true; completeText=true; shortLongStable=true").toString();
+        return report.append("TileSizing=PASS; states=").append(states).append("; alignedPages=true; completeText=true; shortLongStable=true").toString();
     }
 
     private static View output(Context context,int id) {
         LinearLayout tile=new LinearLayout(context); tile.setId(id); tile.setOrientation(LinearLayout.VERTICAL); tile.setGravity(Gravity.CENTER);
-        tile.setPadding(NativeDialog.dp(context,12),NativeDialog.dp(context,10),NativeDialog.dp(context,12),NativeDialog.dp(context,10));
-        ImageView icon=new ImageView(context); tile.addView(icon,new LinearLayout.LayoutParams(NativeDialog.dp(context,23),NativeDialog.dp(context,23)));
+        int inset=NativeDialog.dp(context,ProfileCard.TILE_INSET),padding=NativeDialog.dp(context,ProfileCard.TILE_PADDING);
+        tile.setPadding(inset,padding,inset,padding);
+        int iconSize=NativeDialog.dp(context,ProfileCard.TILE_ICON);
+        ImageView icon=new ImageView(context); tile.addView(icon,new LinearLayout.LayoutParams(iconSize,iconSize));
         TextView primary=NativeDialog.text(context,"",14,NativeDialog.TEXT); primary.setGravity(Gravity.CENTER); primary.setTypeface(null,Typeface.BOLD);
-        LinearLayout.LayoutParams value=new LinearLayout.LayoutParams(-1,-2); value.topMargin=NativeDialog.dp(context,8); tile.addView(primary,value);
+        LinearLayout.LayoutParams value=new LinearLayout.LayoutParams(-1,-2); value.topMargin=NativeDialog.dp(context,ProfileCard.VALUE_GAP); tile.addView(primary,value);
         for (int i=0;i<2;i++) {
             TextView detail=NativeDialog.text(context,"",9,NativeDialog.MUTED); detail.setGravity(Gravity.CENTER); detail.setPadding(0,NativeDialog.dp(context,3),0,0); tile.addView(detail,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -67,23 +81,47 @@ final class TileSizingCheck {
     }
 
     private static void fill(ViewGroup cards,TileSizing.Presentation presentation) {
-        int index=presentation.setting==Profile.RATE?0:presentation.setting==SettingChanges.OUTPUT?1:presentation.setting==Profile.FAN?2:presentation.setting==Profile.PERFORMANCE?3:presentation.setting==Profile.CONTROLLER?4:5;
-        for (int mode=0;mode<IDS.length;mode++) {
-            if (presentation.owner!=-1 && presentation.owner!=(mode==0?1:0)) continue;
-            ViewGroup tile=cards.findViewById(IDS[mode][index]);
+        for (boolean docked:new boolean[]{true,false}) {
+            if (presentation.owner!=-1 && presentation.owner!=(docked?1:0)) continue;
+            ViewGroup tile=cards.findViewById(ProfileCard.tileId(docked,presentation.setting));
             ((TextView)tile.getChildAt(1)).setText(presentation.primary);
             int detailIndex=2;
-            if (index==1) { text((TextView)tile.getChildAt(2),presentation.secondary); detailIndex=3; }
+            if (presentation.setting==SettingChanges.OUTPUT) { text((TextView)tile.getChildAt(2),presentation.secondary); detailIndex=3; }
             text((TextView)tile.getChildAt(detailIndex),presentation.hint);
         }
     }
 
     private static void text(TextView view,String text) { view.setText(text); view.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE); }
 
-    private static int verify(ViewGroup cards,int width,int expected) {
+    private static void verifyAlignment(ViewGroup cards) {
+        int[][] corresponding={
+            {Profile.RATE,Profile.VIBRATION},{SettingChanges.OUTPUT,Profile.BLUETOOTH},
+            {Profile.FAN,Profile.NOTIFICATIONS},{Profile.PERFORMANCE,Profile.TRIGGERS}
+        };
+        for (boolean docked:new boolean[]{true,false}) for (int[] pair:corresponding) {
+            View first=cards.findViewById(ProfileCard.tileId(docked,pair[0]));
+            View second=cards.findViewById(ProfileCard.tileId(docked,pair[1]));
+            if (!gridBounds(first).equals(gridBounds(second))) throw new AssertionError("Tile moved between pages: "+first.getId());
+        }
+    }
+
+    private static Rect gridBounds(View tile) {
+        View row=(View)tile.getParent();
+        return new Rect(row.getLeft()+tile.getLeft(),row.getTop()+tile.getTop(),
+            row.getLeft()+tile.getRight(),row.getTop()+tile.getBottom());
+    }
+
+    private static int verify(ViewGroup cards,int width,int expected,int page) {
+        for (int i=0;i<cards.getChildCount();i++) {
+            ProfileCard card=(ProfileCard)cards.getChildAt(i);
+            card.selectPage(page);
+            card.positionPages(page);
+        }
         cards.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
         cards.layout(0,0,width,cards.getMeasuredHeight()); int height=expected;
-        for (int[] ids:IDS) for (int id:ids) {
+        for (boolean docked:new boolean[]{true,false}) for (int setting=0;setting<SettingChanges.COUNT;setting++) {
+            if (ProfileCard.pageFor(setting)!=page) continue;
+            int id=ProfileCard.tileId(docked,setting);
             ViewGroup tile=cards.findViewById(id);
             if (height==0) height=tile.getHeight();
             if (tile.getHeight()!=height) throw new AssertionError("Unequal/jumping tile height: "+id);

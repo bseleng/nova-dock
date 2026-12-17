@@ -20,3 +20,5 @@ Run `python3 build.py` to compile, verify the APK signature and run connection-s
 Keep the settings command allowlist narrow, preserve the unknown-connection state, and verify that any temporary profile test restores its original settings. Any additional device support needs its own firmware evidence and a physical test report.
 
 Private signing keys belong in the ignored `keys/` directory and must not be committed. Local or CI builds signed with a new key cannot update the maintainer's published APK.
+
+In the GitHub release body, add `## Русский` and `## English` sections with short bullets about what users can see or do differently. Publish the APK as `Nova-Dock-X.Y.Z.apk` on tag `vX.Y.Z`, signed with the same key as the previous release.

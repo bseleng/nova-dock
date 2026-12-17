@@ -1,0 +1,35 @@
+<resources>
+    <string name="action_check_updates">Проверить обновления</string>
+    <string name="updates_title">Обновления</string>
+    <string name="updates_installed">На устройстве · %1$s</string>
+    <string name="updates_current">Установлена</string>
+    <string name="updates_previous">Предыдущая версия</string>
+    <string name="updates_available">Доступно обновление</string>
+    <string name="updates_newer">Более свежий релиз</string>
+    <string name="updates_older">Более ранний релиз</string>
+    <string name="updates_page">%1$d / %2$d</string>
+    <string name="updates_checking">Проверяем GitHub…</string>
+    <string name="updates_check_failed">Не удалось загрузить список релизов с GitHub. Попробуйте ещё раз.</string>
+    <string name="updates_retry">Повторить</string>
+    <string name="updates_empty">На GitHub нет доступных APK.</string>
+    <string name="updates_no_notes">Описание изменений на русском пока недоступно.</string>
+    <string name="updates_install">Установить обновление</string>
+    <string name="updates_export">Сохранить APK для отката</string>
+    <string name="updates_downloading">Скачиваем и проверяем APK…</string>
+    <string name="updates_bad_apk">Не удалось подтвердить целостность, версию или подпись APK.</string>
+    <string name="updates_download_failed">Не удалось скачать APK. Попробуйте ещё раз.</string>
+    <string name="updates_export_failed">Не удалось сохранить APK в папку «Загрузки».</string>
+    <string name="updates_install_failed">Не удалось открыть установщик Android.</string>
+    <string name="updates_install_paused">Чтобы продолжить, выберите «Установить обновление».</string>
+    <string name="updates_confirm_android">Подтвердите обновление в установщике Android.</string>
+    <string name="updates_rollback">Чтобы сохранить данные при откате, сохраните APK и установите его с компьютера через ADB.</string>
+    <string name="updates_rollback_legacy">Для этой версии Android скачайте APK с GitHub на компьютер и установите через ADB.</string>
+    <string name="updates_saved">APK сохранён в «Загрузки». Скопируйте его на компьютер и выполните:\nadb install -r -d \"%1$s\"</string>
+    <string name="release_notes_language">ru</string>
+    <string name="release_0_1_0">• Nova автоматически меняет настройки при подключении и отключении внешнего экрана.</string>
+    <string name="release_0_2_0">• Настройки дока и портативного режима меняются отдельно.\n\n• Исправлен возврат вентилятора в Smart при смене питания.</string>
+    <string name="release_0_3_0">• Обходная зарядка настраивается отдельно для дока и портативного режима.</string>
+    <string name="release_0_4_0">• Настройки переключаются плитками. Режим можно выбирать вручную.\n\n• Добавлено управление геймпадом, обновлён журнал.</string>
+    <string name="release_0_5_0">• Добавлены настройки видеовыхода, выключение встроенного экрана и показ частоты.\n\n• Добавлены русский и английский языки, расширено управление геймпадом.</string>
+    <string name="release_0_6_0">• После остановки можно запустить автоматизацию или открыть «Только просмотр». В нём доступны профили, журнал и смена языка.</string>
+</resources>

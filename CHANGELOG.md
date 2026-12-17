@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 — 2026-12-17
+
+### Русский
+
+- Добавлены отдельные настройки вибрации Nova, Bluetooth, режима «Не беспокоить» и L2/R2 для дока и игры в руках.
+- Плитки плавно листаются свайпом и кнопками L1/R1. Точки индикатора двигаются вместе со страницами.
+- На выделенной плитке вибрации можно проверить мотор Nova и совместимого геймпада.
+- В настройках можно посмотреть пять последних версий, установить обновление или сохранить APK для отката через ADB.
+
+### English
+
+- Set Nova vibration, Bluetooth, Do Not Disturb, and L2/R2 mode separately for Docked and Handheld.
+- Swipe or press L1/R1 to slide between tile pages. The page indicator moves with the tiles.
+- Select the vibration tile to test the Nova or a compatible controller.
+- In Settings, browse the five most recent releases, install an update, or save an APK for rollback with ADB.
+
 ## 0.6.0 — 2026-12-04
 
 - Add a full-app stopped-session chooser with explicit Start / View only actions, isolated touch/gamepad input and B/Start to enter viewing.

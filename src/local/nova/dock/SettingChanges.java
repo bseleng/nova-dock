@@ -2,7 +2,7 @@ package local.nova.dock;
 
 /** One in-process mailbox per mode/setting, shared by the activity and service. */
 final class SettingChanges {
-    static final int OUTPUT=5, COUNT=6;
+    static final int OUTPUT=Profile.COUNT, COUNT=OUTPUT+1;
     static final class Request {
         final Profile profile;
         final int setting;
@@ -26,7 +26,7 @@ final class SettingChanges {
     private long revision;
 
     synchronized Request offer(Profile profile,int setting) {
-        if (setting<Profile.RATE || setting>Profile.CONTROLLER) throw new IllegalArgumentException("Неизвестная настройка");
+        if (setting<0 || setting>=Profile.COUNT) throw new IllegalArgumentException("unknown_setting");
         return offer(profile,setting,null);
     }
     synchronized Request offerOutput(Profile profile,OutputSpec output) {
