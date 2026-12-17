@@ -7,7 +7,7 @@
 
 Automatic docked and handheld profiles for **Retroid Pocket Nova**. Configure screen refresh rate, Retroid video output, cooling, performance, controller layout and bypass charging in one native Android app. Use touch or a gamepad, with English, Russian and system-language selection.
 
-**[Download 0.7.0](https://github.com/bseleng/nova-dock/releases/tag/v0.7.0)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
+**[Download 0.7.1](https://github.com/bseleng/nova-dock/releases/tag/v0.7.1)** · **[Русская документация](docs/README.ru.md)** · **[Report an issue](https://github.com/bseleng/nova-dock/issues/new?template=bug_report.yml)**
 
 > **Early prototype.** The owner tested 0.5.0 in a physical dock and reported that everything worked. Configurable presets and automatic startup after real handheld and docked reboots are tested on the device. Long-term behavior and other firmware versions remain unverified.
 
@@ -59,7 +59,7 @@ Swipe across the cards, press **L1 / R1**, or tap the page buttons. The tiles an
 | Notifications | Do Not Disturb | On |
 | L2/R2 mode | Analog | Analog |
 
-The notifications tile uses Android's Do Not Disturb priority mode and the system's configured exceptions. The L2/R2 tile cycles through Retroid's Analog, Digital and Both settings.
+The notifications tile uses Android's Do Not Disturb priority mode and the system's configured exceptions. The trigger mode tile shows **L2/R2** next to the stock icon and cycles through Retroid's Analog, Digital and Both settings.
 
 Focus a vibration tile on page two, then hold the upper and left face buttons (**X + Y** in either lettering layout) together for about a second. The test plays three pulses, short–long–short, through the console motor and the controller that sent the combination if Android exposes its motor. To test the console by touch, hold a vibration tile to select it without changing its value, then tap **Test vibration**. The console test follows the live Android setting.
 
@@ -112,7 +112,12 @@ Choose **System default**, **Русский** or **English**. The app uses Andro
 
 Open **Settings → Check for updates** to browse the five newest versions with APKs from GitHub Releases. Press **L1 / R1** or tap the page buttons to read changes in the app’s current language. The catalog is available in **View only**.
 
-An update opens the Android installer for confirmation. Android may ask you to allow installs from Nova Dock. To roll back, use **Save APK for rollback**, copy the file from **Downloads** to a computer, and run `adb install -r -d Nova-Dock-VERSION.apk`. This retains app data. Earlier versions use the settings they support.
+An update opens the Android installer for confirmation. Android may ask you to allow installs from Nova Dock.
+
+To roll back, select an older version and choose **Save APK for rollback**. The APK is saved in **Downloads**.
+
+- **Reinstall on the Nova without ADB.** Uninstall Nova Dock, then open the saved APK from **Downloads** to install the older version. Uninstalling clears your saved profiles and log.
+- **Roll back and keep your profiles and log.** Keeping this data requires ADB. Copy the APK to a computer and run `adb install -r -d Nova-Dock-VERSION.apk` to install it over the current version. Earlier versions use the settings they support.
 
 ## Retroid video output
 
@@ -137,7 +142,7 @@ Nova Dock reads the system configuration directly. Retroid's own menu keeps its 
 
 ## Getting started
 
-1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.7.0).
+1. Download and install the APK from [Releases](https://github.com/bseleng/nova-dock/releases/tag/v0.7.1).
 2. Open **Nova Dock** and choose **Start** to enable management, then adjust the profile tiles. A new installation starts automatic switching; an existing installation resumes its remembered mode. Choose **View only** to browse without changing profiles or device settings.
 3. Allow notifications so the current profile and stop action remain accessible.
 4. Connect or disconnect your external display. Allow about **5 seconds** for the connection to settle and the profile to apply.
@@ -263,7 +268,7 @@ cd nova-dock
 python3 build.py
 ```
 
-Output: `dist/Nova-Dock-0.7.0.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
+Output: `dist/Nova-Dock-0.7.1.apk`. The build verifies the APK signature and runs eleven test suites covering connection state, profile changes, session control, UTF-8 journal limits, global commands, output rollback, saved output specifications, analog-scroll timing, controller presets, window-owned button presses and hold-to-confirm timing.
 
 Check all twelve tile layouts on a connected device, including RU/EN, 100/115% font sizes and short/long labels:
 

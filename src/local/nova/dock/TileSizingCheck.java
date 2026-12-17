@@ -39,6 +39,7 @@ final class TileSizingCheck {
                 verify(cards,width,height,1);
                 if (cards.getHeight()!=cardHeight) throw new AssertionError("Page changed the card height");
                 verifyAlignment(cards);
+                verifyTriggerLabel(cards,context);
                 states+=2;
                 if (commonHeight!=0 && commonHeight!=height) throw new AssertionError("Language changed the shared tile height");
                 commonHeight=height;
@@ -92,6 +93,19 @@ final class TileSizingCheck {
     }
 
     private static void text(TextView view,String text) { view.setText(text); view.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE); }
+
+    private static void verifyTriggerLabel(ViewGroup cards,Context context) {
+        for (boolean docked:new boolean[]{true,false}) {
+            ViewGroup tile=cards.findViewById(ProfileCard.tileId(docked,Profile.TRIGGERS));
+            View header=tile.getChildAt(0);
+            if (!(header instanceof TextView)) throw new AssertionError("Missing L2/R2 tile label");
+            TextView label=(TextView)header;
+            if (label.getVisibility()!=View.VISIBLE || !context.getString(R.string.trigger_label).contentEquals(label.getText())
+                || label.getCompoundDrawablesRelative()[0]==null) {
+                throw new AssertionError("L2/R2 tile must show its label and icon");
+            }
+        }
+    }
 
     private static void verifyAlignment(ViewGroup cards) {
         int[][] corresponding={

@@ -7,6 +7,7 @@ import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -21,6 +22,7 @@ import java.util.function.IntConsumer;
 final class ProfileCard extends FrameLayout {
     static final int TILE_MIN_HEIGHT=86,TILE_ICON=20,TILE_INSET=12,TILE_PADDING=8,VALUE_GAP=5;
     static final int CARD_INSET=14,TILE_GAP=8;
+    static final int TRIGGER_LABEL_SIZE=12;
     private static final int[] ICONS={R.drawable.ic_rate,R.drawable.ic_performance,R.drawable.ic_fan,
         R.drawable.ic_bypass,R.drawable.ic_controller,R.drawable.ic_device_vibration,
         R.drawable.ic_bluetooth,R.drawable.ic_notifications,R.drawable.ic_triggers};
@@ -197,6 +199,7 @@ final class ProfileCard extends FrameLayout {
         private final TextView value;
         private final TextView hint;
         private final ImageView icon;
+        private final TextView triggerLabel;
         private final String label;
         Tile(Context c,int setting,int resource,Runnable action) {
             super(c); label=ProfileText.setting(c,setting);
@@ -204,9 +207,24 @@ final class ProfileCard extends FrameLayout {
             setOrientation(VERTICAL); setGravity(Gravity.CENTER); setPadding(dp(TILE_INSET),dp(TILE_PADDING),dp(TILE_INSET),dp(TILE_PADDING));
             GamepadControls.style(this,0xf228383b,accent,15);
             int iconSize=dp(TILE_ICON);
-            icon=new ImageView(c);
-            if (setting==Profile.TRIGGERS) icon.setImageDrawable(triggerIcon(c)); else icon.setImageResource(resource);
-            addView(icon,new LinearLayout.LayoutParams(iconSize,iconSize));
+            if (setting==Profile.TRIGGERS) {
+                icon=null;
+                triggerLabel=text(c.getString(R.string.trigger_label),TRIGGER_LABEL_SIZE,accent);
+                triggerLabel.setTypeface(null,Typeface.BOLD);
+                triggerLabel.setGravity(Gravity.CENTER);
+                triggerLabel.setMaxLines(1);
+                triggerLabel.setEllipsize(TextUtils.TruncateAt.END);
+                Drawable trigger=triggerIcon(c).mutate();
+                trigger.setBounds(0,0,iconSize,iconSize);
+                triggerLabel.setCompoundDrawablesRelative(trigger,null,null,null);
+                triggerLabel.setCompoundDrawablePadding(dp(6));
+                addView(triggerLabel,new LinearLayout.LayoutParams(-2,-2));
+            } else {
+                triggerLabel=null;
+                icon=new ImageView(c);
+                icon.setImageResource(resource);
+                addView(icon,new LinearLayout.LayoutParams(iconSize,iconSize));
+            }
             value=text("",14,0xffedf6f3); value.setGravity(Gravity.CENTER); value.setTypeface(null,Typeface.BOLD);
             LinearLayout.LayoutParams valueLayout=new LinearLayout.LayoutParams(-1,-2); valueLayout.topMargin=dp(VALUE_GAP); addView(value,valueLayout);
             hint=text("",9,0xffa5bab5); hint.setGravity(Gravity.CENTER); hint.setPadding(0,dp(3),0,0); hint.setVisibility(GONE);
@@ -236,7 +254,12 @@ final class ProfileCard extends FrameLayout {
             value.setText(text);
             value.setTextColor(readOnly?NativeDialog.DISABLED_TEXT:NativeDialog.TEXT);
             hint.setText(detail); hint.setVisibility(detail.isEmpty()?GONE:VISIBLE);
-            icon.setImageTintList(ColorStateList.valueOf(readOnly?NativeDialog.DISABLED_ICON:on?accent:0xff91a7a2));
+            int iconColor=readOnly?NativeDialog.DISABLED_ICON:on?accent:0xff91a7a2;
+            if (triggerLabel==null) icon.setImageTintList(ColorStateList.valueOf(iconColor));
+            else {
+                triggerLabel.setTextColor(iconColor);
+                triggerLabel.setCompoundDrawableTintList(ColorStateList.valueOf(iconColor));
+            }
             setContentDescription(readOnly?label+": "+(saved?getContext().getString(R.string.saved_value,text):text)+(detail.isEmpty()?"":". "+detail):detail.isEmpty()?getContext().getString(R.string.a11y_cycle_value,label,text):getContext().getString(R.string.a11y_cycle_value_detail,label,text,detail));
         }
     }

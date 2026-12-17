@@ -89,9 +89,16 @@ final class TileSizing {
         final List<Presentation> presentations=new ArrayList<>();
         private final Map<String,Integer> measured=new HashMap<>();
         private final TextView primaryMeasure,detailMeasure;
+        private final int triggerLabelHeight;
         Catalog(Context context) {
             this.context=context;
             primaryMeasure=measureView(14,true); detailMeasure=measureView(9,false);
+            TextView triggerLabel=measureView(ProfileCard.TRIGGER_LABEL_SIZE,true);
+            triggerLabel.setMaxLines(1);
+            triggerLabel.setText(R.string.trigger_label);
+            int unconstrained=View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED);
+            triggerLabel.measure(unconstrained,unconstrained);
+            triggerLabelHeight=triggerLabel.getMeasuredHeight();
             profile(Profile.RATE,-1,new int[]{60,120},new int[]{60,120});
             add(Profile.RATE,-1,ProfileText.rate(context,0),"","");
             add(Profile.RATE,-1,ProfileText.rate(context,0),"",context.getString(R.string.applying));
@@ -138,8 +145,10 @@ final class TileSizing {
         }
         private void add(int setting,int owner,String primary,String secondary,String hint) { presentations.add(new Presentation(setting,owner,primary,secondary,hint)); }
         int height(Presentation presentation,int width) {
+            int leadingHeight=NativeDialog.dp(context,ProfileCard.TILE_ICON);
+            if (presentation.setting==Profile.TRIGGERS) leadingHeight=Math.max(leadingHeight,triggerLabelHeight);
             int fixed=2*NativeDialog.dp(context,ProfileCard.TILE_PADDING)
-                +NativeDialog.dp(context,ProfileCard.TILE_ICON)+NativeDialog.dp(context,ProfileCard.VALUE_GAP);
+                +leadingHeight+NativeDialog.dp(context,ProfileCard.VALUE_GAP);
             int height=fixed+textHeight(presentation.primary,width,14,true);
             if (!presentation.secondary.isEmpty()) height+=NativeDialog.dp(context,3)+textHeight(presentation.secondary,width,9,false);
             if (!presentation.hint.isEmpty()) height+=NativeDialog.dp(context,3)+textHeight(presentation.hint,width,9,false);

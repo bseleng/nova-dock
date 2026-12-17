@@ -48,6 +48,7 @@
     <string name="setting_bluetooth">Bluetooth</string>
     <string name="setting_notifications">Notifications</string>
     <string name="setting_triggers">L2/R2 mode</string>
+    <string name="trigger_label" translatable="false">L2/R2</string>
     <string name="value_short_on">On</string>
     <string name="value_short_off">Off</string>
     <string name="trigger_analog">Analog</string>
